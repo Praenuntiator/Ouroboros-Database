@@ -1,0 +1,21 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# Dependencies & build outputs
+node_modules/
+server/dist/
+client/dist/
+client/dist-pages/
+
+# Generated seed cache (regenerated automatically from miraheze-export.xml + discord-entries.json)
+data/entries.json
+
+# Internal planning / agent artifacts & Python cache
+.agents/
+PROJECT.md
+TEST_INFRA.md
+__pycache__/
+*.pyc
+.DS_Store
