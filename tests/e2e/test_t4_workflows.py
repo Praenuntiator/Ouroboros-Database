@@ -265,7 +265,7 @@ class TestT4Workflows(unittest.TestCase):
                     cli.fill("search Znac")
                     cli.press("Enter")
                     sess.page.wait_for_timeout(350)
-                    self.assertRegex(sess.page.locator("main").inner_text(), r"FOUND\s+\d+\s+ENTRIES|⌺-α")
+                    self.assertRegex(sess.page.locator("main").inner_text(), r"FOUND\s+\d+\s+ENTRIES|⌺-⚚")
 
                     # Check enhanced media controls present
                     video_aside = sess.page.locator("aside").nth(1)

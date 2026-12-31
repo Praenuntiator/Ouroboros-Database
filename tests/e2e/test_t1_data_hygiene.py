@@ -256,7 +256,7 @@ class TestT1DataHygiene(unittest.TestCase):
         content_entries = [
             e
             for e in self.entries
-            if e["id"] not in {"Ouroboros Database", "⌘-η", "⌘-θ", "⌘-κ"}
+            if e["id"] not in {"Ouroboros Database", "⌘-☡", "⌘-⟿", "⌘-⍠"}
             and e["category"] not in {"Studio Hub"}
         ]
         ext_fields = (
@@ -276,7 +276,7 @@ class TestT1DataHygiene(unittest.TestCase):
             f"Expected >=75% of content dossiers to carry structured govt-DB metadata (got {enriched}/{len(content_entries)} = {ratio:.1%}).",
         )
 
-        comms_hub = resolve_target("⌘-θ", self.lookup, self.aliases)
+        comms_hub = resolve_target("⌘-⟿", self.lookup, self.aliases)
         self.assertIsNotNone(comms_hub)
         assert comms_hub is not None
         links = {
@@ -286,7 +286,7 @@ class TestT1DataHygiene(unittest.TestCase):
         self.assertIn(
             "declassified transcriptions",
             links,
-            "⌘-θ must link [[Declassified Transcriptions]].",
+            "⌘-⟿ must link [[Declassified Transcriptions]].",
         )
 
 

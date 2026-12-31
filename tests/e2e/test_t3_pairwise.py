@@ -138,7 +138,7 @@ class TestT3Pairwise(unittest.TestCase):
         with self.pw.new_session() as sess:
             sess.goto_and_wait(self.server.url)
             self._select_clearance(sess.page, "Inner Ouroboros")
-            self._open_via_search(sess.page, "◈-α", "Muse")
+            self._open_via_search(sess.page, "◈-⊞", "Muse")
             main_unlocked = sess.page.locator("main").inner_text()
             self.assertNotIn("ACCESS DENIED", main_unlocked)
 
@@ -328,7 +328,7 @@ class TestT3Pairwise(unittest.TestCase):
             aside.get_by_role("textbox").fill("Znac")
             sess.page.wait_for_timeout(450)
             rail_text = aside.inner_text()
-            self.assertIn("⌺-α", rail_text, "Search results should display dossier ID.")
+            self.assertIn("⌺-⚚", rail_text, "Search results should display dossier ID.")
             self.assertNotRegex(rail_text, r"\b(MIRAHEZE|DISCORD|LOCAL)\b")
             self.assertEqual(sess.errors(), [])
 
@@ -394,19 +394,19 @@ class TestT3Pairwise(unittest.TestCase):
             srv1.stop()
             shutil.rmtree(tmp_dir, ignore_errors=True)
 
-    # 16. Clearance x wikiFiles redaction on ⸿-ζ (1959-10-11, L4)
+    # 16. Clearance x wikiFiles redaction on ⸿-⍙ (1959-10-11, L4)
     def test_16_pair_clearance_x_wikifiles_l1_vs_l4(self) -> None:
-        id_enc = urllib.parse.quote("⸿-ζ", safe="")
+        id_enc = urllib.parse.quote("⸿-⍙", safe="")
         _, _, r1 = api_json(self.server.url, f"/api/entries/{id_enc}?clearance=1")
         _, _, r4 = api_json(self.server.url, f"/api/entries/{id_enc}?clearance=4")
         self.assertTrue(r1["entry"]["locked"])
-        self.assertFalse(bool(r1["entry"].get("wikiFiles")), "L1 leaked wikiFiles on ⸿-ζ.")
+        self.assertFalse(bool(r1["entry"].get("wikiFiles")), "L1 leaked wikiFiles on ⸿-⍙.")
         self.assertFalse(r4["entry"]["locked"])
         self.assertGreater(len(r4["entry"].get("wikiFiles") or []), 0)
 
     # 17. Direct URL hash routing x clearance gating
     def test_17_pair_hash_routing_direct_load_x_clearance(self) -> None:
-        gap_enc = urllib.parse.quote("※-β", safe="")
+        gap_enc = urllib.parse.quote("※-⏦", safe="")
         with self.pw.new_session() as sess:
             sess.goto_and_wait(f"{self.server.url}/#{gap_enc}")
             sess.page.wait_for_timeout(350)

@@ -13,7 +13,7 @@ import {
 import { parseMirahezeXml } from '../parsers/mirahezeParser.js';
 import { buildSymbolKeyEntry, enrichWikiEntryNotation } from './notation.js';
 
-export const PARSER_VERSION = 'obdt-v4';
+export const PARSER_VERSION = 'obdt-v5';
 
 export const DEFAULT_TITLE_ALIASES: Record<string, string> = {
   '#005 testlog 1': '005 TESTLOG 1',
@@ -377,7 +377,7 @@ export class DossierStore {
 
     const hubEntries: DossierEntry[] = [
       {
-        id: '⌘-η',
+        id: '⌘-☡',
         title: 'Incidents',
         source: 'LOCAL',
         clearance: 1,
@@ -431,7 +431,7 @@ export class DossierStore {
         media: [],
       },
       {
-        id: '⌘-θ',
+        id: '⌘-⟿',
         title: 'Communications',
         source: 'LOCAL',
         clearance: 1,

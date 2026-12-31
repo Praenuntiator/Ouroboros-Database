@@ -124,12 +124,12 @@ class TestT1ApiContracts(unittest.TestCase):
         self.assertEqual(non_redacted, [], f"Non-redacted timestamps on entries: {non_redacted}")
 
     def test_entry_lookup_by_id_title_underscore_and_anchor(self) -> None:
-        gap_enc = urllib.parse.quote("※-β", safe="")
+        gap_enc = urllib.parse.quote("※-⏦", safe="")
         lookups = [
-            (gap_enc, "※-β"),
-            ("Recording:%20Gap", "※-β"),
-            ("Recording:_Gap", "※-β"),
-            ("Recording:%20Gap%23%CE%A9A", "※-β"),
+            (gap_enc, "※-⏦"),
+            ("Recording:%20Gap", "※-⏦"),
+            ("Recording:_Gap", "※-⏦"),
+            ("Recording:%20Gap%23%CE%A9A", "※-⏦"),
         ]
         for raw_id, expected_id in lookups:
             with self.subTest(lookup=raw_id):
@@ -147,9 +147,9 @@ class TestT1ApiContracts(unittest.TestCase):
 
     def test_entry_lookup_aliases_and_matter_examination_title(self) -> None:
         alias_cases = [
-            ("%23005%20TESTLOG%201", "⸿-κ"),
-            ("%235%20testlog%201", "⸿-κ"),
-            ("matter%20examination%20(%23005)", "⸿-θ"),
+            ("%23005%20TESTLOG%201", "⸿-⌹"),
+            ("%235%20testlog%201", "⸿-⌹"),
+            ("matter%20examination%20(%23005)", "⸿-⌸"),
         ]
         for raw_id, expected_id in alias_cases:
             with self.subTest(alias=raw_id):
@@ -159,14 +159,14 @@ class TestT1ApiContracts(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertEqual(body["entry"]["id"], expected_id)
 
-        me_enc = urllib.parse.quote("⸿-θ", safe="")
+        me_enc = urllib.parse.quote("⸿-⌸", safe="")
         status, _, body = api_json(self.server.url, f"/api/entries/{me_enc}?clearance=5")
         self.assertEqual(status, 200)
         title = body["entry"]["title"]
         self.assertEqual(
             title.count("("),
             title.count(")"),
-            f"⸿-θ title appears truncated with unbalanced parentheses: {title!r}",
+            f"⸿-⌸ title appears truncated with unbalanced parentheses: {title!r}",
         )
 
     def test_clearance_matrix_monotonic_l1_to_l5(self) -> None:
@@ -190,7 +190,7 @@ class TestT1ApiContracts(unittest.TestCase):
         self.assertEqual(unlocked_counts, sorted(unlocked_counts))
         self.assertLess(unlocked_counts[0], unlocked_counts[-1])
 
-        gap_enc = urllib.parse.quote("※-β", safe="")
+        gap_enc = urllib.parse.quote("※-⏦", safe="")
         st1, _, rec1 = api_json(self.server.url, f"/api/entries/{gap_enc}?clearance=1")
         st5, _, rec5 = api_json(self.server.url, f"/api/entries/{gap_enc}?clearance=5")
         self.assertEqual(st1, 200)
@@ -244,7 +244,7 @@ class TestT1ApiContracts(unittest.TestCase):
         content_entries = [
             e
             for e in entries
-            if e["id"] not in {"Ouroboros Database", "⌘-η", "⌘-θ", "⌘-κ"}
+            if e["id"] not in {"Ouroboros Database", "⌘-☡", "⌘-⟿", "⌘-⍠"}
             and e["category"] not in {"Studio Hub"}
         ]
         self.assertGreater(len(content_entries), 0)
@@ -270,7 +270,7 @@ class TestT1ApiContracts(unittest.TestCase):
         )
 
     def test_sections_and_referenced_by_api_contract(self) -> None:
-        znac_enc = urllib.parse.quote("⌺-α", safe="")
+        znac_enc = urllib.parse.quote("⌺-⚚", safe="")
         st_z, _, z_body = api_json(self.server.url, f"/api/entries/{znac_enc}?clearance=5")
         self.assertEqual(st_z, 200)
         z_entry = z_body["entry"]
@@ -282,7 +282,7 @@ class TestT1ApiContracts(unittest.TestCase):
             self.assertIn("title", sec)
             self.assertIn("level", sec)
 
-        sys_enc = urllib.parse.quote("⌘-ζ", safe="")
+        sys_enc = urllib.parse.quote("⌘-⍌", safe="")
         st_s, _, s_body = api_json(self.server.url, f"/api/entries/{sys_enc}?clearance=5")
         self.assertEqual(st_s, 200)
         s_entry = s_body["entry"]
