@@ -11,8 +11,9 @@ import {
   type SystemStatus,
 } from '../types.js';
 import { parseMirahezeXml } from '../parsers/mirahezeParser.js';
+import { buildSymbolKeyEntry, enrichWikiEntryNotation } from './notation.js';
 
-export const PARSER_VERSION = 'obdt-v2';
+export const PARSER_VERSION = 'obdt-v3';
 
 export const DEFAULT_TITLE_ALIASES: Record<string, string> = {
   '#005 testlog 1': '005 TESTLOG 1',
@@ -384,8 +385,8 @@ export class DossierStore {
         timestamp: '[REDACTED]',
         authorNode: 'Ouroboros Database',
         summary: 'Index of archived incident reports, anomalous events, and restricted experimentation logs.',
-        classification: 'CATEGORY HUB // INCIDENTS ARCHIVE',
-        status: 'ACTIVE INDEX',
+        classification: '⌘',
+        status: '0S',
         originOrganization: 'Ouroboros Database',
         bodyMarkdown: [
           '## INCIDENTS ARCHIVE',
@@ -420,6 +421,10 @@ export class DossierStore {
           '',
           '[[THE TITAN AND THE TYRANT]]',
           '',
+          '### Reference',
+          '',
+          '[[Symbol Key]]',
+          '',
           '*Access to individual incident dossiers depends on assigned clearance level.*',
         ].join('\n'),
         tags: ['hub', 'incidents'],
@@ -434,8 +439,8 @@ export class DossierStore {
         timestamp: '[REDACTED]',
         authorNode: 'Ouroboros Database',
         summary: 'Index of intercepted transmissions, declassified transcriptions, and audio recordings.',
-        classification: 'CATEGORY HUB // COMMUNICATIONS ARCHIVE',
-        status: 'ACTIVE INDEX',
+        classification: '⌘',
+        status: '0S',
         originOrganization: 'Ouroboros Database',
         bodyMarkdown: [
           '## COMMUNICATIONS ARCHIVE',
@@ -464,14 +469,23 @@ export class DossierStore {
           '',
           '[[Ouroboros Database — Original Soundtrack Archive]]',
           '',
+          '### Reference',
+          '',
+          '[[Symbol Key]]',
+          '',
           '*Select a transmission above to inspect its recovered contents.*',
         ].join('\n'),
         tags: ['hub', 'communications'],
         media: [],
       },
+      buildSymbolKeyEntry(),
     ];
 
-    this.entries = [...wikiEntries, ...curatedDiscordEntries, ...hubEntries];
+    this.entries = [
+      ...wikiEntries.map(enrichWikiEntryNotation),
+      ...curatedDiscordEntries,
+      ...hubEntries,
+    ];
     this.lastSyncAt = new Date().toISOString();
     this.cacheMeta = {
       parserVersion: PARSER_VERSION,

@@ -254,7 +254,12 @@ export function ArchiveIndexRail() {
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {entry.id}
+                    {entry.id} ·{' '}
+                    <span className="rail-symbol-code" title={entry.locked ? 'Access restricted' : 'Symbol Key notation'}>
+                      {entry.locked
+                        ? '⊘'
+                        : `${entry.classification || '◌'}${entry.status ? ` ${entry.status}` : ''}`}
+                    </span>
                   </span>
                   <span
                     style={{

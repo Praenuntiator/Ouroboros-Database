@@ -13,6 +13,7 @@ export function TopTelemetryBar() {
     sfxEnabled,
     setSfxEnabled,
     setIngestOpen,
+    openEntry,
     railCollapsed,
     toggleRail,
     videoCollapsed,
@@ -123,6 +124,17 @@ export function TopTelemetryBar() {
             ))}
           </select>
         </label>
+
+        <button
+          type="button"
+          onClick={() => void openEntry('Symbol Key')}
+          title="Open Symbol Key"
+          aria-label="Open Symbol Key"
+          className="hud-btn"
+        >
+          <span aria-hidden="true">⸿</span>
+          <span className="telemetry-desktop-only">KEY</span>
+        </button>
 
         <button
           type="button"

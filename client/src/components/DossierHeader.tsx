@@ -25,6 +25,7 @@ interface DossierHeaderProps {
 interface MetaPair {
   label: string;
   value: string;
+  symbolLink?: boolean;
 }
 
 function safeStringValue(val: unknown): string {
@@ -56,9 +57,9 @@ export function DossierHeader({
     if (entry.locked) {
       metaRows.push(
         { label: 'RECORD ID', value: displayId },
-        { label: 'CLASSIFICATION', value: `RESTRICTED · ${clearanceLabel}` },
+        { label: 'CLASSIFICATION', value: '⊘', symbolLink: true },
         { label: 'CLEARANCE', value: clearanceLabel },
-        { label: 'STATUS', value: 'ACCESS RESTRICTED' },
+        { label: 'STATUS', value: '⊘', symbolLink: true },
         { label: 'CATEGORY', value: entry.category },
         { label: 'ORIGIN NODE', value: '[REDACTED]' },
         { label: 'UPDATED', value: timestamp }
@@ -74,10 +75,15 @@ export function DossierHeader({
         { label: 'RECORD ID', value: displayId },
         {
           label: 'CLASSIFICATION',
-          value: entry.classification || clearanceLabel,
+          value: entry.classification || '◌',
+          symbolLink: true,
         },
         { label: 'CLEARANCE', value: clearanceLabel },
-        { label: 'STATUS', value: entry.status || 'ARCHIVED' },
+        {
+          label: 'STATUS',
+          value: entry.status || '0S',
+          symbolLink: true,
+        },
         { label: 'CATEGORY', value: entry.category },
         { label: 'ORIGIN NODE', value: originVal },
         { label: 'UPDATED', value: timestamp }
@@ -265,11 +271,39 @@ export function DossierHeader({
               {pairedRows.map(([left, right], idx) => (
                 <tr key={`${left.label}-${idx}`}>
                   <th scope="row">{left.label}</th>
-                  <td colSpan={right ? 1 : 3}>{left.value}</td>
+                  <td colSpan={right ? 1 : 3}>
+                    {left.symbolLink ? (
+                      <button
+                        type="button"
+                        className="meta-symbol-btn"
+                        title="Open Symbol Key"
+                        aria-label={`${left.label} ${left.value} — open Symbol Key`}
+                        onClick={() => onOpenEntry('Symbol Key')}
+                      >
+                        {left.value}
+                      </button>
+                    ) : (
+                      left.value
+                    )}
+                  </td>
                   {right && (
                     <>
                       <th scope="row">{right.label}</th>
-                      <td>{right.value}</td>
+                      <td>
+                        {right.symbolLink ? (
+                          <button
+                            type="button"
+                            className="meta-symbol-btn"
+                            title="Open Symbol Key"
+                            aria-label={`${right.label} ${right.value} — open Symbol Key`}
+                            onClick={() => onOpenEntry('Symbol Key')}
+                          >
+                            {right.value}
+                          </button>
+                        ) : (
+                          right.value
+                        )}
+                      </td>
                     </>
                   )}
                 </tr>

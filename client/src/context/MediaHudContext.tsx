@@ -731,7 +731,10 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         }
         const preview = list
           .slice(0, 12)
-          .map((e) => `  [${e.id}] ${e.title} (${e.category} · ${getClearanceName(e.clearance)})`)
+          .map((e) => {
+            const sym = e.locked ? '⊘' : `${e.classification || '◌'}${e.status ? ` ${e.status}` : ''}`;
+            return `  [${e.id}] ${sym} ${e.title} (${e.category} · ${getClearanceName(e.clearance)})`;
+          })
           .join('\n');
         const extra = list.length > 12 ? `\n  ... AND ${list.length - 12} MORE FILES.` : '';
         appendLine('out', `LISTING ${list.length} ${list.length === 1 ? 'FILE' : 'FILES'}:\n${preview}${extra}`);
@@ -747,7 +750,10 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
           } else {
             const formatted = list
               .slice(0, 8)
-              .map((e) => `  [${e.id}] ${e.title} (${e.category} · ${getClearanceName(e.clearance)})`)
+              .map((e) => {
+                const sym = e.locked ? '⊘' : `${e.classification || '◌'}${e.status ? ` ${e.status}` : ''}`;
+                return `  [${e.id}] ${sym} ${e.title} (${e.category} · ${getClearanceName(e.clearance)})`;
+              })
               .join('\n');
             appendLine('out', `FOUND ${list.length} ${list.length === 1 ? 'ENTRY' : 'ENTRIES'}:\n${formatted}`);
           }

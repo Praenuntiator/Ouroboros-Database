@@ -1141,3 +1141,32 @@ button.term-section-box:hover:not(:disabled) {
   color-scheme: dark;
 }
 
+.meta-symbol-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 3px;
+  margin: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+}
+
+.meta-symbol-btn:hover,
+.meta-symbol-btn:focus-visible {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+  outline: none;
+}
+
+.rail-symbol-code {
+  color: var(--text-secondary);
+  letter-spacing: 0.08em;
+}
+
+
