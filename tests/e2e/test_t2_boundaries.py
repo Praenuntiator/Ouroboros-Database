@@ -166,7 +166,7 @@ class TestT2ApiBoundaries(unittest.TestCase):
             "⸿-⍙",  # L4 with wikiFiles 1959-10-11
             "⸿-⚨",  # L4 with wikiFiles THE TITAN AND THE TYRANT
             "⌺-⚚",  # L2 with wikiFiles Znac
-            "⌖-⟠",  # L2 with wikiFiles Timeline Alpha, Daeya
+            "⸿-⚸",  # L3 with wikiFiles Homo sapien subterraneus
         ]
         for level in range(1, 5):
             with self.subTest(list_clearance=level):

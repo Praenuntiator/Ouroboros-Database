@@ -44,7 +44,7 @@ describe('Ouroboros Database Backend', () => {
   it('parses Miraheze XML excluding Test Article and Uncategorized', async () => {
     const xml = await fs.readFile(path.join(liveDataDir, 'imports', 'miraheze-export.xml'), 'utf-8');
     const entries = parseMirahezeXml(xml);
-    expect(entries.length).toBe(20);
+    expect(entries.length).toBe(23);
     const offline = entries.find((e) => e.title === 'OFFLINE');
     expect(offline?.id).toBe('Ouroboros Database');
     expect(offline?.bodyMarkdown).toContain('[[Incidents]]');

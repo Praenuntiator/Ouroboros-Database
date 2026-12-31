@@ -13,7 +13,7 @@ describe('parseMirahezeXml', () => {
     const xml = await fs.readFile(xmlPath, 'utf-8');
     const entries = parseMirahezeXml(xml);
 
-    expect(entries).toHaveLength(20);
+    expect(entries).toHaveLength(23);
     const validCategories = new Set<string>(OUROBOROS_CATEGORIES);
 
     for (const entry of entries) {
@@ -86,10 +86,22 @@ describe('parseMirahezeXml', () => {
     expect(eternal.bodyMarkdown).toContain('<<Ouroboros Cycle Timeline Prime//Ouroboros Cycle Timeline Ω>>');
     expect(eternal.bodyMarkdown).toContain('<ERROR! UNKNOWN VALUE INPUTTED>');
 
-    // Locations scrubs website guidelines meta note
+    // Locations extracts inline Alpha: Daeya subsections into standalone Location dossiers
     const locations = byTitle.get('Locations')!;
-    expect(locations.bodyMarkdown).toContain('[EXTERNAL LINK REDACTED]');
-    expect(locations.bodyMarkdown).not.toContain('against website guidelines');
+    expect(locations.bodyMarkdown).not.toContain('## Alpha: Daeya');
+    expect(locations.bodyMarkdown).not.toContain('Writa Beroff');
+    expect(locations.bodyMarkdown).not.toContain('Qxituan Mountains');
+
+    const zailoeRegion = byTitle.get('Zailoe Region')!;
+    const arbanell = byTitle.get('Arbanell')!;
+    const qxituan = byTitle.get('Qxituan Mountains')!;
+    expect(zailoeRegion?.category).toBe('Locations');
+    expect(arbanell?.category).toBe('Locations');
+    expect(qxituan?.category).toBe('Locations');
+    expect(arbanell.bodyMarkdown).toContain('[EXTERNAL LINK REDACTED]');
+    expect(arbanell.bodyMarkdown).not.toContain('against website guidelines');
+    expect(qxituan.bodyMarkdown).toContain('Megru');
+    expect(qxituan.bodyMarkdown).toContain('Yotema');
 
     // Timeline Alpha scrubs parenthetical @-mention and real-world franchise comparison
     const timeline = byTitle.get('Timeline Alpha, Daeya')!;

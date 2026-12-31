@@ -13,7 +13,7 @@ import {
 import { parseMirahezeXml } from '../parsers/mirahezeParser.js';
 import { buildSymbolKeyEntry, enrichWikiEntryNotation } from './notation.js';
 
-export const PARSER_VERSION = 'obdt-v11';
+export const PARSER_VERSION = 'obdt-v12';
 
 function isSubHubEntry(entry: DossierEntry): boolean {
   return Boolean(
@@ -31,6 +31,7 @@ export const DEFAULT_TITLE_ALIASES: Record<string, string> = {
   'prime//omega hub': 'ALPHA//OMEGA',
   'prime//omega': 'ALPHA//OMEGA',
   'alpha//omega': 'ALPHA//OMEGA',
+  'timeline alpha, daeya': 'Alpha:Daeya',
 };
 
 interface SourceFingerprint {
@@ -567,6 +568,8 @@ export class DossierStore {
           '',
           '### Zailoe Sector',
           '',
+          '[[Zailoe Region]]',
+          '',
           '[[Zailoe Region & Alvora]]',
           '',
           '[[East-Zailoe — Alvora]]',
@@ -576,6 +579,8 @@ export class DossierStore {
           '[[Zailoe Undesignated Territory]]',
           '',
           '### Arbanell Sector',
+          '',
+          '[[Arbanell]]',
           '',
           '[[Arbanell Region — Grey Zones]]',
           '',
@@ -621,7 +626,6 @@ export class DossierStore {
           'Fractura Foundation',
           'Ridginite Scientific Institution',
           'Artificial Mutation Plant (AMP)',
-          'Timeline Alpha, Daeya',
         ],
         tags: ['hub', 'sub-hub', 'factions', 'heredia', 'alpha-daeya'],
       }),
@@ -653,8 +657,8 @@ export class DossierStore {
         intro: 'Tailor-made workshop footwear, signature operative weapons, and custom ballistic-polearm hybrids cataloged from active field deployments and modification logs within **Timeline Alpha, Daeya**.',
         childLinks: [
           'Atmos Workshop — Silentmer Shoes',
-          'Ashen Draconic Sword & Spear of Dawn',
-          "Beggeter's Regalia & Rugged Depths",
+          'Ashen Draconic Sword',
+          'Spear of Dawn',
           "Spiral's Gunship — Rugged Depths Modification Archive",
         ],
         tags: ['hub', 'sub-hub', 'particulars', 'alpha-daeya', 'workshop'],
@@ -684,8 +688,10 @@ export class DossierStore {
         heading: 'HQ — BLOOD-INGOT V.E & F.P ARMORY',
         intro: 'Extraplanar **HQ Clean-Up & Recon Division** arsenal pairing the Demon Heart **Blood Ingot** *V.E ("Violence Encouraged")* heavy armaments with the filament-woven *F.P ("Full Protection")* covert defensive garment series and associated restricted cosmological containment entries.',
         childLinks: [
-          'V.E Armament Dossier — Heaven Piercer / Heart Rend / S. Collector',
-          "F.P — Loose Severance & World's Fragment",
+          'V.E-01 — Heart Rend',
+          'V.E-02 — Heaven Piercer',
+          'V.E-03 — S. Collector',
+          'F.P — Loose Severance',
         ],
         tags: ['hub', 'sub-hub', 'particulars', 'extraplanar', 've', 'fp'],
       }),
@@ -716,6 +722,7 @@ export class DossierStore {
         childLinks: [
           'The Foundation of Resentment',
           'Last Spark of the Seeker',
+          "World's Fragment",
         ],
         tags: ['hub', 'sub-hub', 'particulars', 'extraplanar', 'relics'],
       }),
@@ -920,7 +927,13 @@ export class DossierStore {
     ];
 
     const normalizedWikiEntries = wikiEntries
-      .filter((entry) => entry.id !== 'OBDT-WIKI-024' && entry.title !== 'Studio Hub')
+      .filter(
+        (entry) =>
+          entry.id !== 'OBDT-WIKI-024' &&
+          entry.title !== 'Studio Hub' &&
+          entry.id !== 'OBDT-WIKI-033' &&
+          entry.title !== 'Timeline Alpha, Daeya'
+      )
       .map(enrichWikiEntryNotation)
       .map((entry) => {
         let body = entry.bodyMarkdown;

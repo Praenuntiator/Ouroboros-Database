@@ -319,10 +319,10 @@ class TestT4Workflows(unittest.TestCase):
             sess.page.wait_for_timeout(250)
             sess.page.locator("main").get_by_role("button", name=re.compile(r"^Timeline Alpha,\s*Daeya", re.I)).first.click()
             sess.page.wait_for_timeout(250)
-            self.assertIn("Timeline Alpha, Daeya", sess.page.locator("main h1").inner_text())
+            self.assertIn("Alpha:Daeya", sess.page.locator("main h1").inner_text())
 
             back_btn = sess.page.locator("main").get_by_role("button", name=re.compile(r"^back\b|Systems", re.I))
-            self.assertGreater(back_btn.count(), 0, "Expected Back/Systems navigation control from Timeline Alpha, Daeya.")
+            self.assertGreater(back_btn.count(), 0, "Expected Back/Systems navigation control from Alpha:Daeya.")
             back_btn.first.click()
             sess.page.wait_for_timeout(250)
             oath_btn = sess.page.locator("main").get_by_role("button", name=re.compile(r"^Oath\b", re.I))

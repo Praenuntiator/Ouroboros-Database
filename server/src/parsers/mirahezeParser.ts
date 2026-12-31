@@ -775,6 +775,87 @@ function deterministicFallbackId(title: string): string {
   return crypto.createHash('sha256').update(title).digest('hex').slice(0, 8).toUpperCase();
 }
 
+const LOCATION_SUBFILE_META: Record<
+  string,
+  {
+    id: string;
+    summary: string;
+    tags: string[];
+    aliases?: string[];
+  }
+> = {
+  'Zailoe Region': {
+    id: 'OBDT-WIKI-LOC-ZAILOE',
+    summary:
+      'Regional overview of Zailoe covering modernization, arcano-scientific technology, and diverse regional customs.',
+    tags: ['location', 'zailoe', 'daeya'],
+  },
+  Arbanell: {
+    id: 'OBDT-WIKI-LOC-ARBANELL',
+    summary:
+      'Public national profile of sealed Arbanell by Writa Beroff detailing its district structure and concentric Green, Grey, and Red zoning.',
+    tags: ['location', 'arbanell', 'writa-beroff', 'daeya'],
+  },
+  'Qxituan Mountains': {
+    id: 'OBDT-WIKI-LOC-QXITUAN',
+    summary:
+      'Mariner testimony on the mobile, dust-shrouded Qxituan Mountains, its magic-void flora, and the warring Megru and Yotema factions.',
+    tags: ['location', 'qxituan', 'mobile-island', 'megru', 'yotema', 'anomaly'],
+    aliases: ['Qxituan', 'Qxituan Spire-Island'],
+  },
+};
+
+function splitLocationsAlphaDaeya(bodyMarkdown: string): {
+  hubMarkdown: string;
+  extracted: DossierEntry[];
+} {
+  const splitMatch = /\n##[ \t]+Alpha:\s*Daeya[ \t]*\n/.exec(bodyMarkdown);
+  if (!splitMatch) {
+    return { hubMarkdown: bodyMarkdown, extracted: [] };
+  }
+
+  const hubMarkdown = bodyMarkdown.slice(0, splitMatch.index).trimEnd();
+  const tail = bodyMarkdown.slice(splitMatch.index + splitMatch[0].length);
+  const extracted: DossierEntry[] = [];
+
+  const sectionMatches = Array.from(tail.matchAll(/^###[ \t]+(.+?)[ \t]*$/gm));
+  for (let i = 0; i < sectionMatches.length; i++) {
+    const match = sectionMatches[i];
+    const secTitle = match[1].trim();
+    const meta = LOCATION_SUBFILE_META[secTitle];
+    if (!meta) continue;
+
+    const start = (match.index ?? 0) + match[0].length;
+    const end = i + 1 < sectionMatches.length ? (sectionMatches[i + 1].index ?? tail.length) : tail.length;
+    const secBody = tail
+      .slice(start, end)
+      .replace(/^####[ \t]+/gm, '## ')
+      .trim();
+
+    const subEntry: DossierEntry = {
+      id: meta.id,
+      title: secTitle,
+      source: 'MIRAHEZE',
+      clearance: 1,
+      category: 'Locations',
+      timestamp: '[REDACTED]',
+      authorNode: 'Ouroboros Database',
+      summary: meta.summary,
+      timeline: 'Timeline Alpha, Daeya',
+      bodyMarkdown: secBody,
+      tags: [...meta.tags],
+      media: [],
+      wikiFiles: [],
+    };
+    if (meta.aliases) {
+      subEntry.aliases = [...meta.aliases];
+    }
+    extracted.push(subEntry);
+  }
+
+  return { hubMarkdown, extracted };
+}
+
 export function parseMirahezeXml(xmlContent: string): DossierEntry[] {
   const parser = new XMLParser({
     ignoreAttributes: false,
@@ -816,7 +897,16 @@ export function parseMirahezeXml(xmlContent: string): DossierEntry[] {
     const preScrubbed = applyPreScrub(title, rawWikitext);
     const wikiFiles = FULL_MARKDOWN_OVERRIDES[title] ? [] : extractWikiFiles(preScrubbed);
     const rawMarkdown = convertWikitextToMarkdown(preScrubbed, title);
-    const bodyMarkdown = applyCopyEdits(title, rawMarkdown);
+    const copyEditedMarkdown = applyCopyEdits(title, rawMarkdown);
+
+    let bodyMarkdown = copyEditedMarkdown;
+    let extractedLocationEntries: DossierEntry[] = [];
+    if (title === 'Locations') {
+      const splitResult = splitLocationsAlphaDaeya(copyEditedMarkdown);
+      bodyMarkdown = splitResult.hubMarkdown;
+      extractedLocationEntries = splitResult.extracted;
+    }
+
     const category = inferCategory(title);
     const clearance = inferClearance(title, preScrubbed);
     const authorNode = resolveAuthorNode(title);
@@ -843,6 +933,9 @@ export function parseMirahezeXml(xmlContent: string): DossierEntry[] {
     }
 
     entries.push(entry);
+    if (extractedLocationEntries.length > 0) {
+      entries.push(...extractedLocationEntries);
+    }
   }
 
   return entries;
