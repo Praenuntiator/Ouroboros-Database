@@ -12,16 +12,16 @@ import type { DossierEntry } from '../types.js';
  */
 const WIKI_NOTATION_MAP: Record<
   string,
-  { id?: string; classification: string; status: string }
+  { id?: string; classification: string; status: string; isHub?: boolean; parentHubId?: string }
 > = {
   // Hubs & Root Index
-  'Ouroboros Database': { classification: '⌘', status: '0S' },
-  'OBDT-WIKI-020': { id: '⌘-Ϙ', classification: '⌘', status: '0S' }, // Entities
-  'OBDT-WIKI-021': { id: '⌘-⛉', classification: '⌘', status: '0S' }, // Factions
-  'OBDT-WIKI-022': { id: '⌘-⛋', classification: '⌘', status: '0S' }, // Locations
-  'OBDT-WIKI-024': { id: '⌘-⏢', classification: '⌘', status: '0S' }, // Studio Hub
-  'OBDT-WIKI-025': { id: '⌘-Ϡ', classification: '⌘', status: '0S' }, // Prime//Omega Hub
-  'OBDT-WIKI-030': { id: '⌘-⍌', classification: '⌘', status: '0S' }, // Systems
+  'Ouroboros Database': { classification: '⌘', status: '0S', isHub: true },
+  'OBDT-WIKI-020': { id: '⌘-Ϙ', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Entities
+  'OBDT-WIKI-021': { id: '⌘-⛉', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Factions
+  'OBDT-WIKI-022': { id: '⌘-⛋', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Locations
+  'OBDT-WIKI-024': { id: '⌘-⏢', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Studio Hub
+  'OBDT-WIKI-025': { id: '⌘-Ϡ', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Prime//Omega Hub
+  'OBDT-WIKI-030': { id: '⌘-⍌', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Systems
 
   // Studio Canon (Host explicitly defines `0S✺` in its body text)
   'OBDT-WIKI-013': { id: '⸿-Ħ', classification: '⸿', status: '0S✺' }, // Host (Ħ-0)
@@ -57,6 +57,8 @@ export function enrichWikiEntryNotation(entry: DossierEntry): DossierEntry {
     id: mapped.id ?? entry.id,
     classification: entry.classification || mapped.classification,
     status: entry.status || mapped.status,
+    ...(mapped.isHub ? { isHub: true } : {}),
+    ...(mapped.parentHubId ? { parentHubId: mapped.parentHubId } : {}),
   };
 }
 

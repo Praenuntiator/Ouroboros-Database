@@ -63,6 +63,8 @@ interface MediaHudContextValue {
   categoryFilter: CategoryFilter;
   setCategoryFilter: (cat: CategoryFilter) => void;
   selectCategoryChip: (cat: CategoryFilter) => void;
+  subHubFilter: string | null;
+  selectSubHubChip: (subHubId: string | null) => void;
   openEntry: (idOrTitle: string, options?: OpenEntryOptions) => Promise<boolean>;
   resolveEntry: (rawTarget: string) => DossierEntry | null;
   refreshEntries: () => Promise<void>;
@@ -162,6 +164,7 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
   const [clearance, setClearanceState] = useState<ClearanceLevel>(2);
   const [searchQuery, setSearchQueryState] = useState('');
   const [categoryFilter, setCategoryFilterState] = useState<CategoryFilter>('ALL');
+  const [subHubFilter, setSubHubFilterState] = useState<string | null>(null);
 
   // Tracks whether the user explicitly pinned a category chip in the ArchiveIndexRail
   const categoryPinnedRef = useRef(false);
@@ -379,11 +382,17 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
   const setCategoryFilter = useCallback((cat: CategoryFilter) => {
     categoryPinnedRef.current = cat !== 'ALL';
     setCategoryFilterState(cat);
+    setSubHubFilterState(null);
   }, []);
 
   const selectCategoryChip = useCallback((cat: CategoryFilter) => {
     categoryPinnedRef.current = cat !== 'ALL';
     setCategoryFilterState(cat);
+    setSubHubFilterState(null);
+  }, []);
+
+  const selectSubHubChip = useCallback((subHubId: string | null) => {
+    setSubHubFilterState(subHubId);
   }, []);
 
   const openEntry = useCallback(
@@ -437,14 +446,25 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
           });
         }
 
-        // Sync category rail when opening a category hub or returning to OFFLINE
+        // Sync category / sub-hub rail when opening a hub, sub-hub, or returning to OFFLINE
         if (options?.syncCategory !== false) {
           if (isOfflineDossier(entry)) {
             categoryPinnedRef.current = false;
             setCategoryFilterState('ALL');
+            setSubHubFilterState(null);
           } else if (HUB_SET.has(entry.title)) {
             categoryPinnedRef.current = false;
             setCategoryFilterState(entry.title as CategoryFilter);
+            setSubHubFilterState(null);
+          } else if (
+            entry.isHub &&
+            entry.parentHubId &&
+            entry.parentHubId !== 'Ouroboros Database' &&
+            HUB_SET.has(entry.category)
+          ) {
+            categoryPinnedRef.current = false;
+            setCategoryFilterState(entry.category as CategoryFilter);
+            setSubHubFilterState(entry.id);
           }
         }
 
@@ -561,22 +581,33 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
   }, [openEntry]);
 
   const breadcrumbs = useMemo<BreadcrumbItem[]>(() => {
-    if (!activeEntry) {
+    if (!activeEntry || isOfflineDossier(activeEntry)) {
       return [{ id: 'Ouroboros Database', label: 'OFFLINE', current: true }];
     }
-    if (isOfflineDossier(activeEntry)) {
-      return [{ id: 'Ouroboros Database', label: 'OFFLINE', current: true }];
-    }
-    const trail: BreadcrumbItem[] = [{ id: 'Ouroboros Database', label: 'OFFLINE' }];
-    if (
+    const byId = new Map(allEntries.map((e) => [e.id, e]));
+    const ancestors: BreadcrumbItem[] = [];
+    if (activeEntry.parentHubId) {
+      let currId: string | undefined = activeEntry.parentHubId;
+      const seen = new Set<string>([activeEntry.id]);
+      while (currId && currId !== 'Ouroboros Database' && !seen.has(currId)) {
+        seen.add(currId);
+        const parent = byId.get(currId);
+        if (!parent) break;
+        ancestors.unshift({ id: parent.id, label: parent.title });
+        currId = parent.parentHubId;
+      }
+    } else if (
       HUB_SET.has(activeEntry.category) &&
       activeEntry.title.toLowerCase() !== activeEntry.category.toLowerCase()
     ) {
-      trail.push({ id: activeEntry.category, label: activeEntry.category });
+      ancestors.push({ id: activeEntry.category, label: activeEntry.category });
     }
-    trail.push({ id: activeEntry.id, label: activeEntry.title, current: true });
-    return trail;
-  }, [activeEntry]);
+    return [
+      { id: 'Ouroboros Database', label: 'OFFLINE' },
+      ...ancestors,
+      { id: activeEntry.id, label: activeEntry.title, current: true },
+    ];
+  }, [activeEntry, allEntries]);
 
   const clearPendingSection = useCallback(() => setPendingSection(null), []);
   const requestSectionScroll = useCallback((sectionId: string) => {
@@ -681,6 +712,7 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
             'COMMANDS:',
             '  help                 List terminal commands',
             '  ls [category]        List indexed dossiers (optional category)',
+            '  hubs                 Display hub and sub-hub hierarchy',
             '  search <query>       Filter archive dossiers',
             '  open <id|title>      Open dossier in main reader',
             '  cat <id|title>       Print dossier summary to terminal',
@@ -695,6 +727,36 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
             '  clear                Clear terminal output',
           ].join('\n')
         );
+        return;
+      }
+
+      if (lower === 'hubs') {
+        const lines: string[] = ['HUB HIERARCHY:'];
+        const topHubs = allEntries.filter(
+          (e) => e.isHub && e.parentHubId === 'Ouroboros Database'
+        );
+        const renderTree = (hubId: string, depth: number) => {
+          const kids = allEntries.filter(
+            (e) => e.isHub && e.parentHubId === hubId && e.id !== hubId
+          );
+          for (const k of kids) {
+            const directCount = allEntries.filter((e) => e.parentHubId === k.id).length;
+            const suffix = directCount > 0 ? ` · ${directCount} files` : '';
+            lines.push(`${'  '.repeat(depth)}└─ [${k.id}] ${k.title} (SUB-HUB${suffix})`);
+            renderTree(k.id, depth + 1);
+          }
+        };
+        for (const h of topHubs) {
+          const catCount = allEntries.filter(
+            (e) =>
+              e.category === h.category &&
+              e.id !== 'Ouroboros Database' &&
+              e.title.toLowerCase() !== h.title.toLowerCase()
+          ).length;
+          lines.push(`  [${h.id}] ${h.title} (${catCount} files)`);
+          renderTree(h.id, 2);
+        }
+        appendLine('out', lines.join('\n'));
         return;
       }
 
@@ -1029,6 +1091,8 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         categoryFilter,
         setCategoryFilter,
         selectCategoryChip,
+        subHubFilter,
+        selectSubHubChip,
         openEntry,
         resolveEntry,
         refreshEntries,

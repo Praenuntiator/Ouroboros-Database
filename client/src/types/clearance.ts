@@ -116,6 +116,8 @@ export interface DossierEntry {
   sections?: DossierSection[];
   referencedBy?: DossierBacklink[];
   restrictedBacklinkCount?: number;
+  isHub?: boolean;
+  parentHubId?: string;
 }
 
 export interface SystemStatus {

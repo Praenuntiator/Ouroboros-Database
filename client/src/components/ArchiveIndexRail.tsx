@@ -29,20 +29,56 @@ function searchMatchScore(title: string, id: string, qLower: string): number {
 export function ArchiveIndexRail() {
   const {
     entries,
+    allEntries,
     activeEntry,
     openEntry,
     searchQuery,
     setSearchQuery,
     categoryFilter,
     selectCategoryChip,
+    subHubFilter,
+    selectSubHubChip,
     railCollapsed,
     toggleRail,
   } = useMediaHud();
 
-  const filteredEntries =
+  const activeCategoryHub =
+    categoryFilter !== 'ALL'
+      ? allEntries.find(
+          (e) =>
+            e.isHub &&
+            e.category === categoryFilter &&
+            e.title.toLowerCase() === categoryFilter.toLowerCase()
+        ) ?? null
+      : null;
+
+  const subHubs = activeCategoryHub
+    ? allEntries.filter(
+        (e) => e.isHub && e.parentHubId === activeCategoryHub.id && e.id !== activeCategoryHub.id
+      )
+    : [];
+
+  const matchesSubHub = (entryId: string, hubId: string): boolean => {
+    const byId = new Map(allEntries.map((e) => [e.id, e]));
+    let curr: string | undefined = entryId;
+    const seen = new Set<string>();
+    while (curr && !seen.has(curr)) {
+      if (curr === hubId) return true;
+      seen.add(curr);
+      curr = byId.get(curr)?.parentHubId;
+    }
+    return false;
+  };
+
+  const baseEntries =
     categoryFilter === 'Incidents'
       ? entries.filter((e) => e.id !== 'Ouroboros Database' && e.title !== 'OFFLINE')
       : entries;
+
+  const filteredEntries =
+    subHubFilter && subHubs.some((s) => s.id === subHubFilter)
+      ? baseEntries.filter((e) => matchesSubHub(e.id, subHubFilter))
+      : baseEntries;
 
   const qLower = searchQuery.trim().toLowerCase();
   const visibleEntries = qLower
@@ -172,6 +208,72 @@ export function ArchiveIndexRail() {
             );
           })}
         </div>
+
+        {subHubs.length > 0 && (
+          <div
+            aria-label={`${categoryFilter} sub-hubs`}
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: '4px',
+              marginTop: '6px',
+              paddingLeft: '8px',
+              borderLeft: '1px solid var(--border-strong)',
+            }}
+          >
+            <span style={{ fontSize: '9px', color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
+              SUB-HUB:
+            </span>
+            <button
+              type="button"
+              aria-pressed={!subHubFilter}
+              data-active={!subHubFilter ? 'true' : 'false'}
+              onClick={() => selectSubHubChip(null)}
+              style={{
+                background: !subHubFilter ? 'var(--text-primary)' : 'var(--bg-root)',
+                color: !subHubFilter ? 'var(--bg-root)' : 'var(--text-secondary)',
+                border: !subHubFilter
+                  ? '1px solid var(--accent)'
+                  : '1px solid var(--border-subtle)',
+                padding: '1px 5px',
+                fontSize: '9px',
+                fontWeight: !subHubFilter ? 700 : 500,
+                cursor: 'pointer',
+              }}
+            >
+              All {categoryFilter}
+            </button>
+            {subHubs.map((sh) => {
+              const active = subHubFilter === sh.id;
+              return (
+                <button
+                  key={sh.id}
+                  type="button"
+                  aria-pressed={active}
+                  data-active={active ? 'true' : 'false'}
+                  onClick={() => {
+                    selectSubHubChip(sh.id);
+                    void openEntry(sh.id);
+                  }}
+                  style={{
+                    background: active ? 'var(--text-primary)' : 'var(--bg-root)',
+                    color: active ? 'var(--bg-root)' : 'var(--text-secondary)',
+                    border: active
+                      ? '1px solid var(--accent)'
+                      : '1px solid var(--border-subtle)',
+                    padding: '1px 5px',
+                    fontSize: '9px',
+                    fontWeight: active ? 700 : 500,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {sh.title}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '6px', minHeight: 0 }}>

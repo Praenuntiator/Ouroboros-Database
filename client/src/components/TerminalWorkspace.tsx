@@ -158,6 +158,7 @@ export function TerminalWorkspace() {
           <>
             <DossierHeader
               entry={activeEntry}
+              allEntries={allEntries}
               canGoBack={canGoBack}
               canGoForward={canGoForward}
               onGoBack={goBack}

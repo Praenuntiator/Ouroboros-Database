@@ -200,6 +200,12 @@ export function DossierRenderer({
     return slug;
   };
 
+  const countDirectChildren = (hubId: string): number =>
+    allEntries.filter((e) => e.parentHubId === hubId && e.id !== hubId).length;
+
+  const isSubHubEntry = (e: DossierEntry | null | undefined): boolean =>
+    Boolean(e && e.isHub && e.parentHubId && e.parentHubId !== 'Ouroboros Database');
+
   const countCategoryFiles = (catTitle: string): number =>
     allEntries.filter(
       (e) =>
@@ -230,6 +236,8 @@ export function DossierRenderer({
     const isHubLink = HUB_SET.has(resolved?.title ?? display);
     const hubCount =
       isOfflineHubList && isHubLink ? countCategoryFiles(resolved?.title ?? display) : null;
+    const subHubLink = isSubHubEntry(resolved);
+    const subHubCount = resolved && subHubLink ? countDirectChildren(resolved.id) : 0;
 
     if (!resolved) {
       return (
@@ -258,6 +266,7 @@ export function DossierRenderer({
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
           {resolved.locked && <Lock size={12} color="var(--text-muted)" />}
           <span
+            className="mono-glyph"
             style={{
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -270,6 +279,12 @@ export function DossierRenderer({
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
           {hubCount !== null ? (
             <span className="term-badge">{hubCount} {hubCount === 1 ? 'FILE' : 'FILES'}</span>
+          ) : subHubLink && !resolved.locked ? (
+            <span className="term-badge">
+              {subHubCount > 0
+                ? `SUB-HUB · ${subHubCount} ${subHubCount === 1 ? 'FILE' : 'FILES'}`
+                : 'SUB-HUB'}
+            </span>
           ) : (
             <span className="term-badge">
               {resolved.locked ? 'LOCKED · ' : ''}
@@ -761,16 +776,41 @@ export function DossierRenderer({
 
   const renderedBody = renderBlocks(entry.bodyMarkdown, 'body');
 
-  const hubEntries = HUB_SET.has(entry.title)
-    ? allEntries.filter(
-        (e) =>
-          e.category.toLowerCase() === entry.title.toLowerCase() &&
-          e.id !== entry.id &&
-          e.id !== 'Ouroboros Database' &&
-          e.title !== 'OFFLINE' &&
-          !inlineLinkedIds.has(e.id)
-      )
-    : [];
+  const childSubHubs =
+    entry.isHub && !isOffline
+      ? allEntries.filter(
+          (e) =>
+            e.isHub &&
+            e.parentHubId === entry.id &&
+            e.id !== entry.id &&
+            !inlineLinkedIds.has(e.id)
+        )
+      : [];
+
+  const subHubIds = new Set(
+    allEntries.filter((e) => e.isHub && e.parentHubId === entry.id).map((e) => e.id)
+  );
+
+  const hubEntries =
+    HUB_SET.has(entry.title)
+      ? allEntries.filter(
+          (e) =>
+            e.category.toLowerCase() === entry.title.toLowerCase() &&
+            e.id !== entry.id &&
+            e.id !== 'Ouroboros Database' &&
+            e.title !== 'OFFLINE' &&
+            !inlineLinkedIds.has(e.id) &&
+            !(e.parentHubId && subHubIds.has(e.parentHubId))
+        )
+      : entry.isHub && !isOffline
+        ? allEntries.filter(
+            (e) =>
+              e.parentHubId === entry.id &&
+              !e.isHub &&
+              e.id !== entry.id &&
+              !inlineLinkedIds.has(e.id)
+          )
+        : [];
 
   const extraImages = entry.media.filter(
     (m) => m.type === 'image' && !embeddedImageUrls.has(m.url)
@@ -828,6 +868,18 @@ export function DossierRenderer({
                 </div>
               );
             })}
+          </div>
+        </section>
+      )}
+
+      {childSubHubs.length > 0 && (
+        <section style={{ marginTop: '18px' }} aria-label={`${entry.title} sub-hubs`}>
+          <h2 className="term-section-box">
+            <span>SUB-HUBS — {entry.title}</span>
+            <span className="term-badge">{childSubHubs.length} {childSubHubs.length === 1 ? 'SUB-HUB' : 'SUB-HUBS'}</span>
+          </h2>
+          <div>
+            {childSubHubs.map((sh) => renderLinkBox(`subhub-${sh.id}`, sh.id, sh.title))}
           </div>
         </section>
       )}

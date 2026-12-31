@@ -181,6 +181,16 @@ export function applyPreScrub(title: string, wikitext: string): string {
       /Link has been removed for being against website guidelines\./gi,
       '[EXTERNAL LINK REDACTED]'
     );
+    if (!/\[\[Alpha:Daeya\]\]/i.test(out)) {
+      out = `## Sub-Hubs\n\n[[Alpha:Daeya]]\n\n${out}`;
+    }
+    return out;
+  }
+
+  if (title === 'Factions') {
+    if (!/\[\[The Studio\]\]/i.test(out)) {
+      out = `${out.trimEnd()}\n\n## Sub-Hubs\n\n[[The Studio]]`;
+    }
     return out;
   }
 

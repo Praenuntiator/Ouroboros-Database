@@ -12,6 +12,7 @@ import { getClearanceName, type DossierEntry, type MediaAttachment } from '../ty
 
 interface DossierHeaderProps {
   entry: DossierEntry;
+  allEntries?: DossierEntry[];
   canGoBack: boolean;
   canGoForward: boolean;
   onGoBack: () => void;
@@ -26,10 +27,12 @@ interface MetaPair {
   label: string;
   value: string;
   symbolLink?: boolean;
+  entryLinkId?: string;
 }
 
 export function DossierHeader({
   entry,
+  allEntries = [],
   canGoBack,
   canGoForward,
   onGoBack,
@@ -40,6 +43,11 @@ export function DossierHeader({
   onQueueAudio,
 }: DossierHeaderProps) {
   const isOffline = entry.id === 'Ouroboros Database' || entry.title === 'OFFLINE';
+  const isSubHub = Boolean(entry.isHub && entry.parentHubId && entry.parentHubId !== 'Ouroboros Database');
+  const parentHub =
+    entry.parentHubId && entry.parentHubId !== 'Ouroboros Database'
+      ? allEntries.find((e) => e.id === entry.parentHubId) ?? null
+      : null;
   const clearanceLabel = getClearanceName(entry.clearance).toUpperCase();
   const displayId = isOffline ? 'Ouroboros Database' : entry.id;
   const timestamp = entry.timestamp && entry.timestamp.trim() ? entry.timestamp : '[REDACTED]';
@@ -81,6 +89,9 @@ export function DossierHeader({
         { label: 'UPDATED', value: timestamp }
       );
 
+      if (parentHub) {
+        metaRows.push({ label: 'PARENT HUB', value: parentHub.title, entryLinkId: parentHub.id });
+      }
       if (entry.timeline && entry.timeline.trim()) {
         metaRows.push({ label: 'TIMELINE', value: entry.timeline.trim() });
       }
@@ -118,7 +129,11 @@ export function DossierHeader({
           <span>
             {isOffline
               ? 'OUROBOROS DATABASE // ARCHIVE TERMINAL'
-              : `OUROBOROS DATABASE // ${entry.category.toUpperCase()} RECORD`}
+              : isSubHub
+                ? `OUROBOROS DATABASE // ${entry.category.toUpperCase()} SUB-HUB`
+                : entry.isHub
+                  ? `OUROBOROS DATABASE // ${entry.category.toUpperCase()} HUB`
+                  : `OUROBOROS DATABASE // ${entry.category.toUpperCase()} RECORD`}
           </span>
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--accent)' }}>
@@ -267,6 +282,14 @@ export function DossierHeader({
                       >
                         {left.value}
                       </button>
+                    ) : left.entryLinkId ? (
+                      <button
+                        type="button"
+                        className="term-inline-link mono-glyph"
+                        onClick={() => onOpenEntry(left.entryLinkId!)}
+                      >
+                        {left.value}
+                      </button>
                     ) : left.label === 'RECORD ID' ? (
                       <span className="mono-glyph">{left.value}</span>
                     ) : (
@@ -284,6 +307,14 @@ export function DossierHeader({
                             title="Open Symbol Key"
                             aria-label={`${right.label} ${right.value} — open Symbol Key`}
                             onClick={() => onOpenEntry('Symbol Key')}
+                          >
+                            {right.value}
+                          </button>
+                        ) : right.entryLinkId ? (
+                          <button
+                            type="button"
+                            className="term-inline-link mono-glyph"
+                            onClick={() => onOpenEntry(right.entryLinkId!)}
                           >
                             {right.value}
                           </button>
