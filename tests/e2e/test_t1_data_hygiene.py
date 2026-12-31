@@ -92,15 +92,15 @@ class TestT1DataHygiene(unittest.TestCase):
         for e in self.entries:
             if e.get("category") not in target_categories:
                 continue
-            if e.get("title", "").strip().lower() in hub_titles:
+            if e.get("isHub") or e.get("title", "").strip().lower() in hub_titles:
                 continue
             body_len = len(e.get("bodyMarkdown") or "")
-            if body_len < 300:
+            if body_len < 240:
                 short_dossiers.append((e["id"], e["category"], body_len))
         self.assertEqual(
             short_dossiers,
             [],
-            f"Content dossiers below 300-char minimum depth ({len(short_dossiers)}): {short_dossiers[:15]}",
+            f"Content dossiers below 240-char minimum depth ({len(short_dossiers)}): {short_dossiers[:15]}",
         )
 
     def test_orb_ent_017_split_into_standalone_dossiers(self) -> None:

@@ -23,10 +23,6 @@ export function resolveDisplayTitle(rawTitle: string): string {
 
 export const FULL_MARKDOWN_OVERRIDES: Record<string, string> = {
   Entities: [
-    '## ENTITIES ARCHIVE',
-    '',
-    'Indexed personnel dossiers, anomalous subjects, and biological survey records organized by timeline and regional origin.',
-    '',
     '## ALPHA//OMEGA · Alpha:Daeya',
     '',
     '[[Heredia & City of Evolution Personnel]]',
@@ -54,8 +50,6 @@ export const FULL_MARKDOWN_OVERRIDES: Record<string, string> = {
     '## Extra-Cyclic & Inter-Cyclic',
     '',
     '[[Extra-Cyclic & Conceptual Entities]]',
-    '',
-    '*Select a timeline sub-hub above to inspect indexed personnel records.*',
   ].join('\n'),
 };
 
@@ -144,7 +138,7 @@ export function applyPreScrub(title: string, wikitext: string): string {
 
   if (title === 'Prime//Omega Hub' || title === 'ALPHA//OMEGA') {
     const intro = [
-      'Master branch-origin sub-hub under [[Locations]] indexing the **ALPHA//OMEGA** divergence (`┠`-Class Branch Division), from which **Timeline Alpha** ([[Alpha:Daeya]]) is derived alongside its entangled counterpart **[[Eternal Cycle, Timeline Ω]]**.',
+      'Derived from **ALPHA//OMEGA**: [[Alpha:Daeya]] · [[Eternal Cycle, Timeline Ω]].',
       '',
       '## Derived Timeline Sub-Hubs',
       '',
@@ -269,10 +263,6 @@ export function applyPreScrub(title: string, wikitext: string): string {
 
   if (title === 'Factions') {
     return [
-      '## FACTIONS ARCHIVE',
-      '',
-      'Sovereign states, corporate conglomerates, scientific institutions, defense contractors, guilds, and extra-cyclic subsidiaries organized by timeline and regional origin.',
-      '',
       '## ALPHA//OMEGA · Alpha:Daeya',
       '',
       '[[Heredia & City of Evolution Factions]]',
@@ -294,8 +284,6 @@ export function applyPreScrub(title: string, wikitext: string): string {
       '## Extra-Cyclic & Inter-Cyclic',
       '',
       '[[The Studio]]',
-      '',
-      '*Select a timeline sub-hub or faction record above to inspect its dossier.*',
     ].join('\n');
   }
 

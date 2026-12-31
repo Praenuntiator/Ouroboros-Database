@@ -13,7 +13,7 @@ import {
 import { parseMirahezeXml } from '../parsers/mirahezeParser.js';
 import { buildSymbolKeyEntry, enrichWikiEntryNotation } from './notation.js';
 
-export const PARSER_VERSION = 'obdt-v10';
+export const PARSER_VERSION = 'obdt-v11';
 
 function isSubHubEntry(entry: DossierEntry): boolean {
   return Boolean(
@@ -414,13 +414,10 @@ export class DossierStore {
       bodyMarkdown: [
         `## ${opts.heading}`,
         '',
-        opts.intro,
-        '',
         ...opts.childLinks.flatMap((link) => [`[[${link}]]`, '']),
-        '---',
-        '',
-        `*Parent category: [[${opts.category}]] · Timeline / Location: **${opts.timelineGroup}**.*`,
-      ].join('\n'),
+      ]
+        .slice(0, -1)
+        .join('\n'),
       tags: opts.tags,
       media: [],
     });
@@ -446,10 +443,6 @@ export class DossierStore {
         parentHubId: 'Ouroboros Database',
         originOrganization: 'Ouroboros Database',
         bodyMarkdown: [
-          '## INCIDENTS ARCHIVE',
-          '',
-          'Archived incident reports, anomalous event logs, and restricted laboratory examinations collected across all monitored timelines and organized by origin.',
-          '',
           '## ALPHA//OMEGA · Alpha:Daeya',
           '',
           '[[Heredia & Continental Crisis Reports]]',
@@ -467,12 +460,6 @@ export class DossierStore {
           '## Mythos',
           '',
           '[[Incident Report: Mythos Cartridge Initialization & Gate I Awakening]]',
-          '',
-          '### Reference',
-          '',
-          '[[Symbol Key]]',
-          '',
-          '*Access to individual incident dossiers depends on assigned clearance level.*',
         ].join('\n'),
         tags: ['hub', 'incidents'],
         media: [],
@@ -492,9 +479,7 @@ export class DossierStore {
         parentHubId: 'Ouroboros Database',
         originOrganization: 'Ouroboros Database',
         bodyMarkdown: [
-          '## COMMUNICATIONS ARCHIVE',
-          '',
-          'Intercepted relay transmissions, recovered field recordings, and restricted dossiers such as [[Declassified Transcriptions]] archived by the Ouroboros Database and organized by timeline origin.',
+          'Includes [[Declassified Transcriptions]].',
           '',
           '## ALPHA//OMEGA · Alpha:Daeya',
           '',
@@ -503,12 +488,6 @@ export class DossierStore {
           '## Extra-Cyclic & Inter-Cyclic',
           '',
           '[[Inter-Cyclic & Archival Transcripts]]',
-          '',
-          '### Reference',
-          '',
-          '[[Symbol Key]]',
-          '',
-          '*Select a timeline sub-hub above to inspect recovered transmissions.*',
         ].join('\n'),
         tags: ['hub', 'communications'],
         media: [],
@@ -528,10 +507,6 @@ export class DossierStore {
         parentHubId: 'Ouroboros Database',
         originOrganization: 'Ouroboros Database',
         bodyMarkdown: [
-          '## PARTICULARS ARCHIVE',
-          '',
-          'Archived items, armaments, protective attire, anomalous relics, and specialized field equipment organized by timeline, faction, and manufacturing origin.',
-          '',
           '## ALPHA//OMEGA · Alpha:Daeya',
           '',
           '[[Alpha:Daeya — Field & Workshop Gear]]',
@@ -547,12 +522,6 @@ export class DossierStore {
           '[[The Silent Order — Boundless Silence Armoury]]',
           '',
           '[[Extraplanar Relics & Foreign Arsenals]]',
-          '',
-          '### Reference',
-          '',
-          '[[Symbol Key]]',
-          '',
-          '*Access to individual item records depends on assigned clearance level.*',
         ].join('\n'),
         tags: ['hub', 'particulars', 'items'],
         media: [],
@@ -574,9 +543,7 @@ export class DossierStore {
         originOrganization: 'Ouroboros Database',
         timeline: 'Timeline Alpha, Daeya',
         bodyMarkdown: [
-          '## ALPHA:DAEYA — DERIVED LOCATIONS SUB-HUB',
-          '',
-          'Regional sub-hub derived from [[ALPHA//OMEGA]] under [[Locations]], indexing all documented territories, urban zones, facilities, and coastal sectors within **Timeline Alpha, Daeya**.',
+          '## ALPHA:DAEYA',
           '',
           '### Heredia Sector',
           '',
@@ -939,14 +906,13 @@ export class DossierStore {
         category: 'Communications',
         parentHubId: '⌘-⟿',
         timelineGroup: 'Extra-Cyclic & Inter-Cyclic',
-        summary: 'Communications sub-hub indexing inter-cyclic gap recordings, declassified transcripts, corrupted anomalies, and the master soundtrack archive.',
+        summary: 'Communications sub-hub indexing inter-cyclic gap recordings, declassified transcripts, and corrupted anomalies.',
         heading: 'INTER-CYCLIC & ARCHIVAL TRANSCRIPTS',
-        intro: 'Cross-cyclic recordings, declassified archival transcripts, corrupted file anomalies, and the multi-timeline acoustic archive indexed by the Ouroboros Database.',
+        intro: '',
         childLinks: [
           'Recording: Gap',
           'Declassified Transcriptions',
           'Corrupted Record — FILE NOT FOUND',
-          'Ouroboros Database — Original Soundtrack Archive',
         ],
         tags: ['hub', 'sub-hub', 'communications', 'extra-cyclic', 'transcripts'],
       }),
