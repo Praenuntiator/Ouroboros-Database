@@ -24,6 +24,7 @@ export const OUROBOROS_CATEGORIES = [
   'Factions',
   'Locations',
   'Systems',
+  'Particulars',
 ] as const;
 
 export type OuroborosCategory = (typeof OUROBOROS_CATEGORIES)[number];

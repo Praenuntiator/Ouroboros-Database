@@ -42,6 +42,7 @@ OUROBOROS_CATEGORIES = [
     "Factions",
     "Locations",
     "Systems",
+    "Particulars",
 ]
 
 CLEARANCE_NAMES = {

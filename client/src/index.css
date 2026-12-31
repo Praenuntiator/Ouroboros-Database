@@ -1151,6 +1151,8 @@ button.term-section-box:hover:not(:disabled) {
   border: 1px solid transparent;
   color: var(--text-primary);
   font-family: var(--font-mono);
+  font-variant-emoji: text;
+  filter: grayscale(100%);
   font-size: 13px;
   line-height: 1.2;
   letter-spacing: 0.14em;
@@ -1167,6 +1169,18 @@ button.term-section-box:hover:not(:disabled) {
 .rail-symbol-code {
   color: var(--text-secondary);
   letter-spacing: 0.08em;
+  font-variant-emoji: text;
+  filter: grayscale(100%);
 }
 
+.mono-glyph {
+  font-variant-emoji: text;
+  filter: grayscale(100%);
+}
 
+.dossier-h1,
+.dossier-subtitle-row,
+.dossier-meta-table td,
+.dossier-body {
+  font-variant-emoji: text;
+}

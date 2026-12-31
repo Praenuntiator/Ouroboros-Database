@@ -52,17 +52,11 @@ export function enrichWikiEntryNotation(entry: DossierEntry): DossierEntry {
   if (!mapped) {
     return entry;
   }
-  const extraAliases =
-    entry.id === 'OBDT-WIKI-013'
-      ? Array.from(new Set([...(entry.aliases ?? []), 'Ħ-0']))
-      : entry.aliases;
-
   return {
     ...entry,
     id: mapped.id ?? entry.id,
     classification: entry.classification || mapped.classification,
     status: entry.status || mapped.status,
-    ...(extraAliases ? { aliases: extraAliases } : {}),
   };
 }
 
@@ -79,17 +73,12 @@ export function buildSymbolKeyEntry(): DossierEntry {
       'Reference specification for the Ouroboros Database rhizomatic X-Y sigil designations, Unicode classifications, and Host-style status codes.',
     classification: '⌘',
     status: '0S',
-    aliases: ['Notation Key', 'Unicode Key', 'Classification Key', 'Status Key', 'Designation Key', 'Rhizomatic Key'],
     originOrganization: 'Ouroboros Database',
     tags: ['reference', 'notation', 'symbols', 'designations', 'rhizomatic', 'classification', 'status'],
     media: [],
     relatedIds: ['⸿-Ħ', '⸿-☎', '見-Ꙩ', '⤫-⍁', '🌢-Ꙭ'],
     metadata: {
       Designation: '⌘-⍠',
-      'Indexing Model': 'Rhizomatic (Non-Linear)',
-      'Notation Origin': 'Ħ-0 / 0S✺',
-      'Designation Pattern': 'X-Y',
-      'Status Grammar': '[EXISTENCE][STATE][MODIFIER]',
     },
     bodyMarkdown: [
       '## SYMBOL KEY — DATABASE NOTATION SPECIFICATION',
@@ -113,7 +102,7 @@ export function buildSymbolKeyEntry(): DossierEntry {
       '`X` **-** `Y`',
       '',
       '- **`X` (Domain / Class Prefix Glyph):** The primary single glyph from the record\'s classification (table below). Groups nodes by archival nature without imposing rank or chronological sequence.',
-      '- **`Y` (Unique File Sigil):** A single Unicode glyph assigned exclusively to that individual file—no two records anywhere in the Database share the same `Y` sigil, and no sigil encodes numeric order. Each glyph reflects a defining motif, lineage, artifact, or anomaly of the described file.',
+      '- **`Y` (Unique File Sigil):** A single monochrome Unicode glyph assigned exclusively to that individual file—no two records anywhere in the Database share the same `Y` sigil, and no sigil encodes numeric order. Each glyph reflects a defining motif, lineage, artifact, or anomaly of the described file.',
       '- Reserved class glyphs (`⸿`, `◈`, `◇`, `⬢`, `⌖`, `⌺`, `☩`, `⌘`, `※`, `見`, `⤫`, `🌢`, `⊘`) and status grammar symbols (`0`, `1`, `◌`, `◫`, `S`, `U`, `D`, `Q`, `X`, `✺`, `▲`, `⧖`, `†`, `⇄`) are excluded from the `Y` sigil space so designations never collide with taxonomy or status codes.',
       '- The root terminal page (`OFFLINE`) retains its node identifier `Ouroboros Database`.',
       '',
@@ -128,10 +117,10 @@ export function buildSymbolKeyEntry(): DossierEntry {
       '| [[Dementors]] | `🌢-Ꙭ` | Multi-eyed hivemind surveillance |',
       '| [[Mythos Save 1 — Layers I & II]] | `⸿-子` | Earthly Branch `子` (Layer I) |',
       '| [[Mythos Save 2 — Gate I: AWAKE]] | `⸿-丑` | Paired Earthly Branch `丑` |',
-      '| [[Ridginite Scientific Institution]] | `⬢-⚗` | Laboratory alembic |',
+      '| [[Ridginite Scientific Institution]] | `⬢-⏂` | Laboratory distillation vessel |',
       '| [[Fractura Foundation]] | `⬢-⛊` | Shielded subterranean prism |',
       '| [[Titan Military and Defence Co.]] | `⬢-⛨` | Private defense crest |',
-      '| [[Artificial Mutation Plant (AMP)]] | `⬢-☣` | Bio-weapons hazard |',
+      '| [[Artificial Mutation Plant (AMP)]] | `⬢-⍾` | Bio-containment alert bell |',
       '| [[Recording: Gap]] | `※-⏦` | Broken waveform gap |',
       '| [[Fractura Global Hijack Broadcast — The Sierpinski Ultimatum]] | `※-⟁` | Sierpinski fractal geometry |',
       '| [[Ouroboros Database — Original Soundtrack Archive]] | `※-♫` | Acoustic archive notation |',
@@ -139,8 +128,9 @@ export function buildSymbolKeyEntry(): DossierEntry {
       '| [[Znac]] | `⌺-⚚` | Adaptive evolution emblem |',
       '| [[TMDC Tower]] | `⌖-⌂` | Structural headquarters |',
       '| [[B. D. Muse]] | `◈-⊞` | Wireframe / Thema lattice |',
-      '| [[Glaciō Apollyōn]] | `⸿-❄` | Concept of Blizzard |',
-      '| [[Kira]] | `◈-⚖` | Scales — former legal counsel |',
+      '| [[Glaciō Apollyōn]] | `⸿-❉` | Concept of Blizzard crystal |',
+      '| [[Kira]] | `◈-≏` | Balanced equivalence — former legal counsel |',
+      '| [[Particulars]] | `⌘-⎙` | Archival item inventory tray |',
       '| [[Symbol Key]] | `⌘-⍠` | Notation key matrix |',
       '',
       '---',
@@ -156,7 +146,7 @@ export function buildSymbolKeyEntry(): DossierEntry {
       '| `◇` | `U+25C7` | **Baseline / Civil Record** | Non-anomalous civilians, baseline observers, domestic residents, and civil registries |',
       '| `⬢` | `U+2B22` | **Organization / Faction** | Sovereign states, corporations, military commands, guilds, syndicates, and institutions |',
       '| `⌖` | `U+2316` | **Geographic / Site Survey** | Regions, cities, territories, islands, vaults, headquarters, and subterranean networks |',
-      '| `⌺` | `U+233A` | **System / Armament Spec** | Power systems, weapons, armor, relics, technology frameworks, and equipment manifests |',
+      '| `⌺` | `U+233A` | **System / Particular Item** | Power systems, weapons, armor, relics, technology frameworks, and equipment manifests |',
       '| `☩` | `U+2629` | **Incident / Breach Log** | Crisis reports, facility breaches, outbreaks, catastrophic impacts, and containment logs |',
       '| `⌘` | `U+2318` | **Index / Category Hub** | Master terminal hubs, directory indexes, and reference specifications |',
       '| `※` | `U+203B` | **Communication / Intercept** | Radio intercepts, broadcasts, diplomatic relays, declassified transcripts, and audio archives |',
@@ -170,7 +160,7 @@ export function buildSymbolKeyEntry(): DossierEntry {
       '| Code | Reading | Example Record |',
       '| :---: | :--- | :--- |',
       '| `⸿` | Pure anomalous / extra-cyclic record | [[Host]] (`⸿-Ħ`) · [[Mythos Save 2 — Gate I: AWAKE]] (`⸿-丑`) · [[Dark-Scape]] (`⸿-◪`) |',
-      '| `⸿◈` | Conceptual or omniversal anomalous entity | [[Glaciō Apollyōn]] (`⸿-❄`) · [[Homo sapien subterraneus]] (`⸿-⚸`) |',
+      '| `⸿◈` | Conceptual or omniversal anomalous entity | [[Glaciō Apollyōn]] (`⸿-❉`) · [[Homo sapien subterraneus]] (`⸿-⚸`) |',
       '| `⸿⌖` | Manifested, mobile, or collapsed anomalous site | [[Biomechanias]] (`⸿-⌬`) · [[Times Fallen: Heredia (2024)]] (`⸿-⧓`) · [[Qxituan Mountains]] (`⸿-⍋`) |',
       '| `⸿⌺` | Conceptual / metaphysical relic or system | [[F.P — Loose Severance & World\'s Fragment]] (`⸿-⟐`) |',
       '| `⸿☩` | Realm-scale or archival anomalous incident | [[005 TESTLOG 1]] (`⸿-⌹`) · [[1959-10-11]] (`⸿-⍙`) · [[Incident Report: Jyorvn Cathedral Impact]] (`⸿-♱`) |',

@@ -12,14 +12,7 @@ export const TITLE_OVERRIDES: Record<string, string> = {
   'Matter Examination (': 'Matter Examination (#005)',
 };
 
-export const ALIAS_OVERRIDES: Record<string, string[]> = {
-  'Matter Examination (': [
-    'Matter Examination (#005)',
-    'Matter Examination (',
-    'Matter Examination (#5)',
-    'Matter Examination',
-  ],
-};
+export const ALIAS_OVERRIDES: Record<string, string[]> = {};
 
 export function resolveDisplayTitle(rawTitle: string): string {
   return Object.hasOwn(TITLE_OVERRIDES, rawTitle)
@@ -98,6 +91,12 @@ export function applyPreScrub(title: string, wikitext: string): string {
       /^[ \t]*===+\s*(?:''')?\[\[Uncategorized\]\](?:''')?\s*===+[ \t]*$/gim,
       '### [[Incidents]]\n\n### [[Communications]]'
     );
+    if (!/\[\[Particulars\]\]/i.test(out)) {
+      out = out.replace(
+        /^([ \t]*===+\s*(?:''')?\[\[Systems\]\](?:''')?\s*===+[ \t]*)$/im,
+        '$1\n\n### [[Particulars]]'
+      );
+    }
     return out;
   }
 

@@ -28,14 +28,6 @@ interface MetaPair {
   symbolLink?: boolean;
 }
 
-function safeStringValue(val: unknown): string {
-  if (val === null || val === undefined) return '';
-  if (typeof val === 'string') return val.trim();
-  if (typeof val === 'number' && Number.isFinite(val)) return String(val);
-  if (typeof val === 'boolean') return val ? 'YES' : 'NO';
-  return '';
-}
-
 export function DossierHeader({
   entry,
   canGoBack,
@@ -98,19 +90,12 @@ export function DossierHeader({
       if (entry.knownLocations && entry.knownLocations.length > 0) {
         metaRows.push({ label: 'KNOWN LOCATIONS', value: entry.knownLocations.join(' · ') });
       }
-      if (entry.aliases && entry.aliases.length > 0) {
+      if (
+        (entry.category === 'Entities' || entry.category === 'Locations') &&
+        entry.aliases &&
+        entry.aliases.length > 0
+      ) {
         metaRows.push({ label: 'ALIASES', value: entry.aliases.join(' · ') });
-      }
-      if (entry.metadata && typeof entry.metadata === 'object') {
-        const seenLabels = new Set(metaRows.map((row) => row.label.trim().toUpperCase()));
-        for (const [k, rawVal] of Object.entries(entry.metadata)) {
-          const label = k.replace(/_/g, ' ').trim().toUpperCase();
-          const val = safeStringValue(rawVal);
-          if (label && val && !seenLabels.has(label)) {
-            seenLabels.add(label);
-            metaRows.push({ label, value: val });
-          }
-        }
       }
     }
   }
@@ -200,9 +185,9 @@ export function DossierHeader({
       </div>
 
       <div className="dossier-title-block">
-        <h1 className="dossier-h1">{entry.title}</h1>
+        <h1 className="dossier-h1 mono-glyph">{entry.title}</h1>
         <div className="dossier-subtitle-row">
-          <span>{displayId}</span>
+          <span className="mono-glyph">{displayId}</span>
           <span>·</span>
           <span>{entry.category}</span>
           <span>·</span>
@@ -282,6 +267,8 @@ export function DossierHeader({
                       >
                         {left.value}
                       </button>
+                    ) : left.label === 'RECORD ID' ? (
+                      <span className="mono-glyph">{left.value}</span>
                     ) : (
                       left.value
                     )}

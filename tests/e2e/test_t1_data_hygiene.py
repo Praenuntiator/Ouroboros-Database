@@ -133,7 +133,7 @@ class TestT1DataHygiene(unittest.TestCase):
         assert pinzhao is not None
         self.assertGreaterEqual(len(pinzhao.get("bodyMarkdown") or ""), 600)
 
-        for faction_name in ("Eden Point", "AMP"):
+        for faction_name in ("Eden Point", "Artificial Mutation Plant (AMP)"):
             with self.subTest(faction=faction_name):
                 entry = resolve_target(faction_name, self.lookup, self.aliases)
                 self.assertIsNotNone(entry, f"Missing faction dossier: {faction_name}")
@@ -256,7 +256,7 @@ class TestT1DataHygiene(unittest.TestCase):
         content_entries = [
             e
             for e in self.entries
-            if e["id"] not in {"Ouroboros Database", "⌘-☡", "⌘-⟿", "⌘-⍠"}
+            if e["id"] not in {"Ouroboros Database", "⌘-☡", "⌘-⟿", "⌘-⎙", "⌘-⍠"}
             and e["category"] not in {"Studio Hub"}
         ]
         ext_fields = (

@@ -214,7 +214,7 @@ export function ArchiveIndexRail() {
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {entry.title}
+                    <span className="mono-glyph">{entry.title}</span>
                   </span>
                   <span
                     style={{
@@ -254,7 +254,7 @@ export function ArchiveIndexRail() {
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {entry.id} ·{' '}
+                    <span className="mono-glyph">{entry.id}</span> ·{' '}
                     <span className="rail-symbol-code" title={entry.locked ? 'Access restricted' : 'Symbol Key notation'}>
                       {entry.locked
                         ? '⊘'

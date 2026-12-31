@@ -38,20 +38,16 @@ describe('parseMirahezeXml', () => {
     expect(byTitle.get('Matter Examination (#005)')?.authorNode).toBe('RSI ARCHIVE');
     expect(byTitle.get('OFFLINE')?.authorNode).toBe('Ouroboros Database');
 
-    // Matter Examination (#005) repairs truncated XML title and registers all aliases
+    // Matter Examination (#005) repairs truncated XML title and omits non-entity aliases
     const matter = byTitle.get('Matter Examination (#005)');
-    expect(matter?.aliases).toEqual([
-      'Matter Examination (#005)',
-      'Matter Examination (',
-      'Matter Examination (#5)',
-      'Matter Examination',
-    ]);
+    expect(matter?.aliases).toBeUndefined();
 
-    // OFFLINE keeps id='Ouroboros Database' and links Incidents + Communications
+    // OFFLINE keeps id='Ouroboros Database' and links Incidents, Communications, and Particulars
     const offline = byTitle.get('OFFLINE');
     expect(offline?.id).toBe('Ouroboros Database');
     expect(offline?.bodyMarkdown).toContain('[[Incidents]]');
     expect(offline?.bodyMarkdown).toContain('[[Communications]]');
+    expect(offline?.bodyMarkdown).toContain('[[Particulars]]');
     expect(offline?.bodyMarkdown).not.toContain('[[Uncategorized]]');
 
     // Systems links Timeline Alpha, Daeya
