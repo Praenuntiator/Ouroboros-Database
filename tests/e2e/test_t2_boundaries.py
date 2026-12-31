@@ -162,11 +162,11 @@ class TestT2ApiBoundaries(unittest.TestCase):
     def test_strict_locked_entry_redaction_list_and_detail_l1_to_l4(self) -> None:
         detail_targets = [
             "SYNTH-T2-LOCKED",
-            "OBDT-WIKI-018",  # L5
-            "OBDT-WIKI-009",  # L4 with wikiFiles
-            "OBDT-WIKI-010",  # L4 with wikiFiles
-            "OBDT-WIKI-029",  # L2 with wikiFiles
-            "OBDT-WIKI-033",  # L2 with wikiFiles
+            "※-β",  # L5 Recording: Gap
+            "⸿-ζ",  # L4 with wikiFiles 1959-10-11
+            "⸿-η",  # L4 with wikiFiles THE TITAN AND THE TYRANT
+            "⌺-α",  # L2 with wikiFiles Znac
+            "⌖-α",  # L2 with wikiFiles Timeline Alpha, Daeya
         ]
         for level in range(1, 5):
             with self.subTest(list_clearance=level):
@@ -180,8 +180,9 @@ class TestT2ApiBoundaries(unittest.TestCase):
                     self._assert_entry_strictly_redacted(entry, level)
 
             for tid in detail_targets:
+                tid_enc = urllib.parse.quote(tid, safe="")
                 st_d, _, d_body = api_json(
-                    self.server.url, make_query(f"/api/entries/{tid}", clearance=level)
+                    self.server.url, make_query(f"/api/entries/{tid_enc}", clearance=level)
                 )
                 self.assertEqual(st_d, 200)
                 entry = d_body["entry"]
@@ -217,10 +218,11 @@ class TestT2ApiBoundaries(unittest.TestCase):
 
     def test_clearance_param_boundaries_never_elevate(self) -> None:
         bad_values = ["0", "-1", "6", "99", "abc", "", "NaN", "Infinity"]
+        gap_enc = urllib.parse.quote("※-β", safe="")
         for val in bad_values:
             with self.subTest(clearance=val):
                 st, _, body = api_json(
-                    self.server.url, make_query("/api/entries/OBDT-WIKI-018", clearance=val)
+                    self.server.url, make_query(f"/api/entries/{gap_enc}", clearance=val)
                 )
                 self.assertIn(st, (200, 400))
                 if st == 200:
@@ -230,11 +232,12 @@ class TestT2ApiBoundaries(unittest.TestCase):
                     )
 
         # Non-integer float values like '2.5' / '4.9' must not grant fractional elevation.
-        float_cases = [("2.5", "OBDT-WIKI-015"), ("4.9", "OBDT-WIKI-018")]
+        float_cases = [("2.5", "⸿-κ"), ("4.9", "※-β")]
         for fval, eid in float_cases:
             with self.subTest(float_clearance=fval, entry=eid):
+                eid_enc = urllib.parse.quote(eid, safe="")
                 st, _, body = api_json(
-                    self.server.url, make_query(f"/api/entries/{eid}", clearance=fval)
+                    self.server.url, make_query(f"/api/entries/{eid_enc}", clearance=fval)
                 )
                 if st == 200:
                     self.assertTrue(

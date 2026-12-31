@@ -732,7 +732,11 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         const preview = list
           .slice(0, 12)
           .map((e) => {
-            const sym = e.locked ? '⊘' : `${e.classification || '◌'}${e.status ? ` ${e.status}` : ''}`;
+            const sym = e.locked
+              ? '⊘'
+              : e.classification && e.classification.length > 1
+                ? `${e.classification} ${e.status || '0S'}`
+                : e.status || '0S';
             return `  [${e.id}] ${sym} ${e.title} (${e.category} · ${getClearanceName(e.clearance)})`;
           })
           .join('\n');
@@ -751,7 +755,11 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
             const formatted = list
               .slice(0, 8)
               .map((e) => {
-                const sym = e.locked ? '⊘' : `${e.classification || '◌'}${e.status ? ` ${e.status}` : ''}`;
+                const sym = e.locked
+                  ? '⊘'
+                  : e.classification && e.classification.length > 1
+                    ? `${e.classification} ${e.status || '0S'}`
+                    : e.status || '0S';
                 return `  [${e.id}] ${sym} ${e.title} (${e.category} · ${getClearanceName(e.clearance)})`;
               })
               .join('\n');
