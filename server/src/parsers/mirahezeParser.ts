@@ -14,6 +14,7 @@ import {
   resolveDisplayTitle,
   resolveFileCaption,
 } from './mirahezeOverrides.js';
+import { applyCopyEdits } from './mirahezeCopyEdits.js';
 
 export { OUROBOROS_CATEGORIES, type OuroborosCategory };
 
@@ -811,7 +812,8 @@ export function parseMirahezeXml(xmlContent: string): DossierEntry[] {
 
     const preScrubbed = applyPreScrub(title, rawWikitext);
     const wikiFiles = FULL_MARKDOWN_OVERRIDES[title] ? [] : extractWikiFiles(preScrubbed);
-    const bodyMarkdown = convertWikitextToMarkdown(preScrubbed, title);
+    const rawMarkdown = convertWikitextToMarkdown(preScrubbed, title);
+    const bodyMarkdown = applyCopyEdits(title, rawMarkdown);
     const category = inferCategory(title);
     const clearance = inferClearance(title, preScrubbed);
     const authorNode = resolveAuthorNode(title);
@@ -820,7 +822,7 @@ export function parseMirahezeXml(xmlContent: string): DossierEntry[] {
     const displayTitle = resolveDisplayTitle(title);
 
     const entry: DossierEntry = {
-      id: title === 'OFFLINE' ? 'Ouroboros Database' : `ORB-WIKI-${idToken}`,
+      id: title === 'OFFLINE' ? 'Ouroboros Database' : `OBDT-WIKI-${idToken}`,
       title: displayTitle,
       source: 'MIRAHEZE',
       clearance,

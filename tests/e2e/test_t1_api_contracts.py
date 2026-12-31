@@ -113,7 +113,7 @@ class TestT1ApiContracts(unittest.TestCase):
         self.assertEqual(status, 200)
         for e in body["entries"]:
             title_low = e["title"].strip().lower()
-            self.assertNotEqual(e["id"], "ORB-WIKI-003")
+            self.assertNotIn(e["id"], ("ORB-WIKI-003", "OBDT-WIKI-003"))
             self.assertNotIn(title_low, {"test article", "uncategorized"})
             self.assertNotIn("telemetry feed", title_low)
 
@@ -125,10 +125,10 @@ class TestT1ApiContracts(unittest.TestCase):
 
     def test_entry_lookup_by_id_title_underscore_and_anchor(self) -> None:
         lookups = [
-            ("ORB-WIKI-018", "ORB-WIKI-018"),
-            ("Recording:%20Gap", "ORB-WIKI-018"),
-            ("Recording:_Gap", "ORB-WIKI-018"),
-            ("Recording:%20Gap%23%CE%A9A", "ORB-WIKI-018"),
+            ("OBDT-WIKI-018", "OBDT-WIKI-018"),
+            ("Recording:%20Gap", "OBDT-WIKI-018"),
+            ("Recording:_Gap", "OBDT-WIKI-018"),
+            ("Recording:%20Gap%23%CE%A9A", "OBDT-WIKI-018"),
         ]
         for raw_id, expected_id in lookups:
             with self.subTest(lookup=raw_id):
@@ -146,9 +146,9 @@ class TestT1ApiContracts(unittest.TestCase):
 
     def test_entry_lookup_aliases_and_matter_examination_title(self) -> None:
         alias_cases = [
-            ("%23005%20TESTLOG%201", "ORB-WIKI-015"),
-            ("%235%20testlog%201", "ORB-WIKI-015"),
-            ("matter%20examination%20(%23005)", "ORB-WIKI-014"),
+            ("%23005%20TESTLOG%201", "OBDT-WIKI-015"),
+            ("%235%20testlog%201", "OBDT-WIKI-015"),
+            ("matter%20examination%20(%23005)", "OBDT-WIKI-014"),
         ]
         for raw_id, expected_id in alias_cases:
             with self.subTest(alias=raw_id):
@@ -158,13 +158,13 @@ class TestT1ApiContracts(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertEqual(body["entry"]["id"], expected_id)
 
-        status, _, body = api_json(self.server.url, "/api/entries/ORB-WIKI-014?clearance=5")
+        status, _, body = api_json(self.server.url, "/api/entries/OBDT-WIKI-014?clearance=5")
         self.assertEqual(status, 200)
         title = body["entry"]["title"]
         self.assertEqual(
             title.count("("),
             title.count(")"),
-            f"ORB-WIKI-014 title appears truncated with unbalanced parentheses: {title!r}",
+            f"OBDT-WIKI-014 title appears truncated with unbalanced parentheses: {title!r}",
         )
 
     def test_clearance_matrix_monotonic_l1_to_l5(self) -> None:
@@ -188,8 +188,8 @@ class TestT1ApiContracts(unittest.TestCase):
         self.assertEqual(unlocked_counts, sorted(unlocked_counts))
         self.assertLess(unlocked_counts[0], unlocked_counts[-1])
 
-        st1, _, rec1 = api_json(self.server.url, "/api/entries/ORB-WIKI-018?clearance=1")
-        st5, _, rec5 = api_json(self.server.url, "/api/entries/ORB-WIKI-018?clearance=5")
+        st1, _, rec1 = api_json(self.server.url, "/api/entries/OBDT-WIKI-018?clearance=1")
+        st5, _, rec5 = api_json(self.server.url, "/api/entries/OBDT-WIKI-018?clearance=5")
         self.assertEqual(st1, 200)
         self.assertEqual(st5, 200)
         self.assertTrue(rec1["entry"]["locked"])
@@ -241,7 +241,7 @@ class TestT1ApiContracts(unittest.TestCase):
         content_entries = [
             e
             for e in entries
-            if e["id"] not in {"Ouroboros Database", "ORB-HUB-INCIDENTS", "ORB-HUB-COMMS"}
+            if e["id"] not in {"Ouroboros Database", "OBDT-HUB-INCIDENTS", "OBDT-HUB-COMMS"}
             and e["category"] not in {"Studio Hub"}
         ]
         self.assertGreater(len(content_entries), 0)
@@ -267,7 +267,7 @@ class TestT1ApiContracts(unittest.TestCase):
         )
 
     def test_sections_and_referenced_by_api_contract(self) -> None:
-        st_z, _, z_body = api_json(self.server.url, "/api/entries/ORB-WIKI-029?clearance=5")
+        st_z, _, z_body = api_json(self.server.url, "/api/entries/OBDT-WIKI-029?clearance=5")
         self.assertEqual(st_z, 200)
         z_entry = z_body["entry"]
         self.assertIn("sections", z_entry, "Expected sections[] TOC array on GET /api/entries/:id")
@@ -278,7 +278,7 @@ class TestT1ApiContracts(unittest.TestCase):
             self.assertIn("title", sec)
             self.assertIn("level", sec)
 
-        st_s, _, s_body = api_json(self.server.url, "/api/entries/ORB-WIKI-030?clearance=5")
+        st_s, _, s_body = api_json(self.server.url, "/api/entries/OBDT-WIKI-030?clearance=5")
         self.assertEqual(st_s, 200)
         s_entry = s_body["entry"]
         self.assertIn(

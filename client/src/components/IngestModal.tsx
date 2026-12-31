@@ -51,8 +51,8 @@ export function IngestModal() {
       if (data.ok) {
         setMessage(
           IS_STATIC_MODE
-            ? `LOADED ${data.imported ?? 0} ARCHIVE RECORDS INTO ACTIVE SESSION.`
-            : `INGESTED ${data.imported ?? 0} ARCHIVE RECORDS.`
+            ? `LOADED ${data.imported ?? 0} ${(data.imported ?? 0) === 1 ? 'ARCHIVE RECORD' : 'ARCHIVE RECORDS'} INTO ACTIVE SESSION.`
+            : `INGESTED ${data.imported ?? 0} ${(data.imported ?? 0) === 1 ? 'ARCHIVE RECORD' : 'ARCHIVE RECORDS'}.`
         );
         await refreshEntries();
       } else {
@@ -71,7 +71,7 @@ export function IngestModal() {
     try {
       const data = await triggerArchiveRelay();
       if (data.ok) {
-        setMessage(`ARCHIVE RELAY SYNC COMPLETE: ${data.imported ?? 0} TRANSMISSIONS.`);
+        setMessage(`ARCHIVE RELAY SYNC COMPLETE: ${data.imported ?? 0} ${(data.imported ?? 0) === 1 ? 'TRANSMISSION' : 'TRANSMISSIONS'}.`);
         await refreshEntries();
       } else {
         setMessage(sanitizeIngestError(data.error));

@@ -11,7 +11,7 @@ import {
 const tempDirs: string[] = [];
 
 async function makeTempDir(): Promise<string> {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'orb-dsc-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'obdt-dsc-'));
   tempDirs.push(dir);
   return dir;
 }

@@ -155,11 +155,11 @@ class TestT2ApiBoundaries(unittest.TestCase):
     def test_strict_locked_entry_redaction_list_and_detail_l1_to_l4(self) -> None:
         detail_targets = [
             "SYNTH-T2-LOCKED",
-            "ORB-WIKI-018",  # L5
-            "ORB-WIKI-009",  # L4 with wikiFiles
-            "ORB-WIKI-010",  # L4 with wikiFiles
-            "ORB-WIKI-029",  # L2 with wikiFiles
-            "ORB-WIKI-033",  # L2 with wikiFiles
+            "OBDT-WIKI-018",  # L5
+            "OBDT-WIKI-009",  # L4 with wikiFiles
+            "OBDT-WIKI-010",  # L4 with wikiFiles
+            "OBDT-WIKI-029",  # L2 with wikiFiles
+            "OBDT-WIKI-033",  # L2 with wikiFiles
         ]
         for level in range(1, 5):
             with self.subTest(list_clearance=level):
@@ -213,7 +213,7 @@ class TestT2ApiBoundaries(unittest.TestCase):
         for val in bad_values:
             with self.subTest(clearance=val):
                 st, _, body = api_json(
-                    self.server.url, make_query("/api/entries/ORB-WIKI-018", clearance=val)
+                    self.server.url, make_query("/api/entries/OBDT-WIKI-018", clearance=val)
                 )
                 self.assertIn(st, (200, 400))
                 if st == 200:
@@ -223,7 +223,7 @@ class TestT2ApiBoundaries(unittest.TestCase):
                     )
 
         # Non-integer float values like '2.5' / '4.9' must not grant fractional elevation.
-        float_cases = [("2.5", "ORB-WIKI-015"), ("4.9", "ORB-WIKI-018")]
+        float_cases = [("2.5", "OBDT-WIKI-015"), ("4.9", "OBDT-WIKI-018")]
         for fval, eid in float_cases:
             with self.subTest(float_clearance=fval, entry=eid):
                 st, _, body = api_json(

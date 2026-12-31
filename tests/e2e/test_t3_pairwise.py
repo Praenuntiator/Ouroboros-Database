@@ -137,7 +137,7 @@ class TestT3Pairwise(unittest.TestCase):
         with self.pw.new_session() as sess:
             sess.goto_and_wait(self.server.url)
             self._select_clearance(sess.page, "Inner Ouroboros")
-            self._open_via_search(sess.page, "ORB-ENT-001", "Muse")
+            self._open_via_search(sess.page, "OBDT-ENT-001", "Muse")
             main_unlocked = sess.page.locator("main").inner_text()
             self.assertNotIn("ACCESS DENIED", main_unlocked)
 
@@ -327,7 +327,7 @@ class TestT3Pairwise(unittest.TestCase):
             aside.get_by_role("textbox").fill("Znac")
             sess.page.wait_for_timeout(450)
             rail_text = aside.inner_text()
-            self.assertIn("ORB-WIKI-029", rail_text, "Search results should display dossier ID.")
+            self.assertIn("OBDT-WIKI-029", rail_text, "Search results should display dossier ID.")
             self.assertNotRegex(rail_text, r"\b(MIRAHEZE|DISCORD|LOCAL)\b")
             self.assertEqual(sess.errors(), [])
 
@@ -393,19 +393,19 @@ class TestT3Pairwise(unittest.TestCase):
             srv1.stop()
             shutil.rmtree(tmp_dir, ignore_errors=True)
 
-    # 16. Clearance x wikiFiles redaction on ORB-WIKI-009 (L4)
+    # 16. Clearance x wikiFiles redaction on OBDT-WIKI-009 (L4)
     def test_16_pair_clearance_x_wikifiles_l1_vs_l4(self) -> None:
-        _, _, r1 = api_json(self.server.url, "/api/entries/ORB-WIKI-009?clearance=1")
-        _, _, r4 = api_json(self.server.url, "/api/entries/ORB-WIKI-009?clearance=4")
+        _, _, r1 = api_json(self.server.url, "/api/entries/OBDT-WIKI-009?clearance=1")
+        _, _, r4 = api_json(self.server.url, "/api/entries/OBDT-WIKI-009?clearance=4")
         self.assertTrue(r1["entry"]["locked"])
-        self.assertFalse(bool(r1["entry"].get("wikiFiles")), "L1 leaked wikiFiles on ORB-WIKI-009.")
+        self.assertFalse(bool(r1["entry"].get("wikiFiles")), "L1 leaked wikiFiles on OBDT-WIKI-009.")
         self.assertFalse(r4["entry"]["locked"])
         self.assertGreater(len(r4["entry"].get("wikiFiles") or []), 0)
 
     # 17. Direct URL hash routing x clearance gating
     def test_17_pair_hash_routing_direct_load_x_clearance(self) -> None:
         with self.pw.new_session() as sess:
-            sess.goto_and_wait(f"{self.server.url}/#ORB-WIKI-018")
+            sess.goto_and_wait(f"{self.server.url}/#OBDT-WIKI-018")
             sess.page.wait_for_timeout(350)
             self.assertEqual(sess.page.locator("main h1").inner_text().strip(), "Recording: Gap")
             self.assertIn("ACCESS DENIED", sess.page.locator("main").inner_text())

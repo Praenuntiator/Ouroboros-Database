@@ -80,7 +80,7 @@ class TestT1DataHygiene(unittest.TestCase):
             e["id"] for e in self.entries if e.get("category") not in OUROBOROS_CATEGORIES
         ]
         bad_ts = [e["id"] for e in self.entries if e.get("timestamp") != "[REDACTED]"]
-        forbidden_ids = [e["id"] for e in self.entries if e["id"] == "ORB-WIKI-003"]
+        forbidden_ids = [e["id"] for e in self.entries if e["id"] in ("ORB-WIKI-003", "OBDT-WIKI-003")]
         self.assertEqual(invalid_cats, [])
         self.assertEqual(bad_ts, [])
         self.assertEqual(forbidden_ids, [])
@@ -119,12 +119,12 @@ class TestT1DataHygiene(unittest.TestCase):
         self.assertEqual(
             missing_required,
             [],
-            f"Missing standalone ORB-ENT-017 split dossiers: {missing_required}",
+            f"Missing standalone OBDT-ENT-017 split dossiers: {missing_required}",
         )
         self.assertEqual(
             missing_recommended,
             [],
-            f"Missing secondary standalone ORB-ENT-017 split dossiers: {missing_recommended}",
+            f"Missing secondary standalone OBDT-ENT-017 split dossiers: {missing_recommended}",
         )
 
     def test_dominion_of_pinzhao_and_enriched_factions(self) -> None:
@@ -203,15 +203,15 @@ class TestT1DataHygiene(unittest.TestCase):
         prose_only = re.sub(r"/api/media/[^\s)\"']+", "", body)
         self.assertFalse(
             re.search(r"!\[Znac:Manipulation\]\(/api/media/Znac_Simulation_Icon\.png\)", body),
-            "ORB-WIKI-029 still labels Znac_Simulation_Icon.png as Znac:Manipulation.",
+            "OBDT-WIKI-029 still labels Znac_Simulation_Icon.png as Znac:Manipulation.",
         )
         self.assertFalse(
             "pouring smth into" in prose_only.lower(),
-            "ORB-WIKI-029 still contains 'pouring smth into' typo.",
+            "OBDT-WIKI-029 still contains 'pouring smth into' typo.",
         )
         self.assertFalse(
             "Culzeniatempicon.webp" in body,
-            "ORB-WIKI-029 still contains OOC Credits icon Culzeniatempicon.webp.",
+            "OBDT-WIKI-029 still contains OOC Credits icon Culzeniatempicon.webp.",
         )
 
     def test_media_references_complete_and_special_filenames(self) -> None:
@@ -256,7 +256,7 @@ class TestT1DataHygiene(unittest.TestCase):
         content_entries = [
             e
             for e in self.entries
-            if e["id"] not in {"Ouroboros Database", "ORB-HUB-INCIDENTS", "ORB-HUB-COMMS"}
+            if e["id"] not in {"Ouroboros Database", "OBDT-HUB-INCIDENTS", "OBDT-HUB-COMMS"}
             and e["category"] not in {"Studio Hub"}
         ]
         ext_fields = (
@@ -276,7 +276,7 @@ class TestT1DataHygiene(unittest.TestCase):
             f"Expected >=75% of content dossiers to carry structured govt-DB metadata (got {enriched}/{len(content_entries)} = {ratio:.1%}).",
         )
 
-        comms_hub = resolve_target("ORB-HUB-COMMS", self.lookup, self.aliases)
+        comms_hub = resolve_target("OBDT-HUB-COMMS", self.lookup, self.aliases)
         self.assertIsNotNone(comms_hub)
         assert comms_hub is not None
         links = {
@@ -286,7 +286,7 @@ class TestT1DataHygiene(unittest.TestCase):
         self.assertIn(
             "declassified transcriptions",
             links,
-            "ORB-HUB-COMMS must link [[Declassified Transcriptions]].",
+            "OBDT-HUB-COMMS must link [[Declassified Transcriptions]].",
         )
 
 

@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
   Headphones,
   ListMusic,
   Pause,
   Play,
+  Plus,
   Repeat,
   SkipBack,
   SkipForward,
@@ -15,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useMediaHud } from '../context/MediaHudContext';
 import { formatTimeSec } from '../utils/dossierText';
-import { resolveMediaUrl } from '../services/archiveClient';
+import { getAudioBadgeLabel, parseAudioSource } from '../utils/audioEmbed';
 
 export function AudioDeck() {
   const {
@@ -23,11 +27,13 @@ export function AudioDeck() {
     audioQueue,
     activeAudioIndex,
     setActiveAudioIndex,
+    queueAudio,
     stopAudio,
     clearAudioQueue,
   } = useMediaHud();
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
@@ -39,30 +45,155 @@ export function AudioDeck() {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [queueOpen, setQueueOpen] = useState(false);
+  const [embedExpanded, setEmbedExpanded] = useState(true);
+  const [streamInput, setStreamInput] = useState('');
+  const [streamTitleInput, setStreamTitleInput] = useState('');
+  const [streamError, setStreamError] = useState<string | null>(null);
 
+  const parsedSource = useMemo(
+    () => (activeAudio ? parseAudioSource(activeAudio.url) : null),
+    [activeAudio]
+  );
+  const isEmbed = parsedSource?.kind === 'youtube' || parsedSource?.kind === 'soundcloud';
+
+  const sendYouTubeCmd = (func: string, args: unknown[] = []) => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    win.postMessage(JSON.stringify({ event: 'command', func, args }), 'https://www.youtube-nocookie.com');
+  };
+
+  const sendSoundCloudCmd = (method: string, value?: unknown) => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    const payload: Record<string, unknown> = { method };
+    if (value !== undefined) payload.value = value;
+    win.postMessage(JSON.stringify(payload), 'https://w.soundcloud.com');
+  };
+
+  // Switch between direct <audio> and iframe embeds cleanly
   useEffect(() => {
     const el = audioRef.current;
-    if (!el || !activeAudio) {
+    setCurrentTime(0);
+    setDuration(0);
+
+    if (!activeAudio || !parsedSource) {
+      el?.pause();
       setPlaying(false);
-      setCurrentTime(0);
-      setDuration(0);
       return;
     }
-    el.volume = volume;
-    el.muted = muted;
-    el.play()
-      .then(() => setPlaying(true))
-      .catch(() => setPlaying(false));
-  }, [activeAudio]);
 
+    if (parsedSource.kind === 'direct') {
+      if (!el) return;
+      el.volume = volume;
+      el.muted = muted;
+      el.play()
+        .then(() => setPlaying(true))
+        .catch(() => setPlaying(false));
+    } else {
+      // Pause native audio element when switching to YouTube/SoundCloud embed
+      el?.pause();
+      setEmbedExpanded(true);
+      setPlaying(true);
+    }
+  }, [activeAudio, parsedSource]);
+
+  // Sync volume & mute to active driver
   useEffect(() => {
-    if (audioRef.current) {
+    if (parsedSource?.kind === 'direct' && audioRef.current) {
       audioRef.current.volume = volume;
       audioRef.current.muted = muted;
+    } else if (parsedSource?.kind === 'youtube') {
+      sendYouTubeCmd(muted ? 'mute' : 'unMute');
+      sendYouTubeCmd('setVolume', [Math.round((muted ? 0 : volume) * 100)]);
+    } else if (parsedSource?.kind === 'soundcloud') {
+      sendSoundCloudCmd('setVolume', Math.round((muted ? 0 : volume) * 100));
     }
-  }, [volume, muted]);
+  }, [volume, muted, parsedSource]);
 
-  // Monochrome canvas spectrum visualizer
+  // Listen for official postMessage state updates from YouTube / SoundCloud embeds
+  useEffect(() => {
+    if (!isEmbed || !parsedSource) return;
+
+    const onMessage = (event: MessageEvent) => {
+      let data: unknown = event.data;
+      if (typeof data === 'string') {
+        try {
+          data = JSON.parse(data);
+        } catch {
+          return;
+        }
+      }
+      if (!data || typeof data !== 'object') return;
+      const msg = data as Record<string, unknown>;
+
+      if (parsedSource.kind === 'youtube' && event.origin === 'https://www.youtube-nocookie.com') {
+        if (msg.event === 'onReady') {
+          sendYouTubeCmd(muted ? 'mute' : 'unMute');
+          sendYouTubeCmd('setVolume', [Math.round((muted ? 0 : volume) * 100)]);
+          return;
+        }
+        if (msg.event === 'infoDelivery' && msg.info && typeof msg.info === 'object') {
+          const info = msg.info as Record<string, unknown>;
+          if (typeof info.currentTime === 'number' && Number.isFinite(info.currentTime)) {
+            setCurrentTime(info.currentTime);
+          }
+          if (typeof info.duration === 'number' && Number.isFinite(info.duration) && info.duration > 0) {
+            setDuration(info.duration);
+          }
+          if (typeof info.playerState === 'number') {
+            if (info.playerState === 1) setPlaying(true);
+            else if (info.playerState === 2) setPlaying(false);
+            else if (info.playerState === 0) {
+              if (loop) {
+                sendYouTubeCmd('seekTo', [0, true]);
+                sendYouTubeCmd('playVideo');
+              } else if (activeAudioIndex >= 0 && activeAudioIndex < audioQueue.length - 1) {
+                setActiveAudioIndex(activeAudioIndex + 1);
+              } else {
+                setPlaying(false);
+              }
+            }
+          }
+        }
+      }
+
+      if (parsedSource.kind === 'soundcloud' && event.origin === 'https://w.soundcloud.com') {
+        if (msg.method === 'ready') {
+          sendSoundCloudCmd('addEventListener', 'play');
+          sendSoundCloudCmd('addEventListener', 'pause');
+          sendSoundCloudCmd('addEventListener', 'finish');
+          sendSoundCloudCmd('addEventListener', 'playProgress');
+          sendSoundCloudCmd('setVolume', Math.round((muted ? 0 : volume) * 100));
+          sendSoundCloudCmd('getDuration');
+          return;
+        }
+        if (msg.method === 'play') setPlaying(true);
+        else if (msg.method === 'pause') setPlaying(false);
+        else if (msg.method === 'finish') {
+          if (loop) {
+            sendSoundCloudCmd('seekTo', 0);
+            sendSoundCloudCmd('play');
+          } else if (activeAudioIndex >= 0 && activeAudioIndex < audioQueue.length - 1) {
+            setActiveAudioIndex(activeAudioIndex + 1);
+          } else {
+            setPlaying(false);
+          }
+        } else if (msg.method === 'getDuration' && typeof msg.value === 'number' && msg.value > 0) {
+          setDuration(msg.value / 1000);
+        } else if (msg.method === 'playProgress' && msg.value && typeof msg.value === 'object') {
+          const val = msg.value as Record<string, unknown>;
+          if (typeof val.currentPosition === 'number') {
+            setCurrentTime(val.currentPosition / 1000);
+          }
+        }
+      }
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [isEmbed, parsedSource, loop, muted, volume, activeAudioIndex, audioQueue.length, setActiveAudioIndex]);
+
+  // Monochrome canvas spectrum visualizer (live FFT for direct files; subtle pulse for cross-origin embeds)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -76,13 +207,17 @@ export function AudioDeck() {
       ctx2d.fillStyle = '#070708';
       ctx2d.fillRect(0, 0, canvas.width, canvas.height);
 
-      if (analyserRef.current && playing && !muted) {
+      if (!isEmbed && analyserRef.current && playing && !muted) {
         analyserRef.current.getByteFrequencyData(data);
       } else {
         for (let i = 0; i < data.length; i++) {
           data[i] =
             playing && !muted
-              ? Math.floor(42 + 32 * Math.sin(Date.now() / 160 + i))
+              ? Math.floor(
+                  58 +
+                    38 * Math.sin(Date.now() / 160 + i * 0.65) +
+                    18 * Math.cos(Date.now() / 95 + i * 1.1)
+                )
               : 4;
         }
       }
@@ -97,11 +232,11 @@ export function AudioDeck() {
     };
     draw();
     return () => cancelAnimationFrame(raf);
-  }, [playing, muted]);
+  }, [playing, muted, isEmbed]);
 
   const ensureAnalyser = () => {
     const el = audioRef.current;
-    if (!el || analyserRef.current) return;
+    if (!el || analyserRef.current || isEmbed) return;
     try {
       const AudioCtx =
         window.AudioContext ||
@@ -120,8 +255,32 @@ export function AudioDeck() {
   };
 
   const togglePlay = () => {
+    if (!activeAudio || !parsedSource) return;
+
+    if (parsedSource.kind === 'youtube') {
+      if (playing) {
+        sendYouTubeCmd('pauseVideo');
+        setPlaying(false);
+      } else {
+        sendYouTubeCmd('playVideo');
+        setPlaying(true);
+      }
+      return;
+    }
+
+    if (parsedSource.kind === 'soundcloud') {
+      if (playing) {
+        sendSoundCloudCmd('pause');
+        setPlaying(false);
+      } else {
+        sendSoundCloudCmd('play');
+        setPlaying(true);
+      }
+      return;
+    }
+
     const el = audioRef.current;
-    if (!el || !activeAudio) return;
+    if (!el) return;
     ensureAnalyser();
     if (ctxRef.current?.state === 'suspended') {
       void ctxRef.current.resume();
@@ -132,6 +291,49 @@ export function AudioDeck() {
       el.pause();
       setPlaying(false);
     }
+  };
+
+  const handleSeek = (val: number) => {
+    if (!Number.isFinite(val) || !parsedSource) return;
+    if (parsedSource.kind === 'youtube') {
+      sendYouTubeCmd('seekTo', [val, true]);
+    } else if (parsedSource.kind === 'soundcloud') {
+      sendSoundCloudCmd('seekTo', Math.round(val * 1000));
+    } else if (audioRef.current) {
+      audioRef.current.currentTime = val;
+    }
+    setCurrentTime(val);
+  };
+
+  const handleAddStreamUrl = (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = streamInput.trim();
+    const parsed = parseAudioSource(raw);
+    if (!parsed) {
+      setStreamError('Enter a valid YouTube, SoundCloud, or HTTPS audio URL.');
+      return;
+    }
+    setStreamError(null);
+    const labelPrefix =
+      parsed.kind === 'youtube' ? 'YouTube Stream' : parsed.kind === 'soundcloud' ? 'SoundCloud Track' : 'Audio Stream';
+    const customTitle = streamTitleInput.trim() || `${labelPrefix} (${new Date().toISOString().slice(11, 16)}Z)`;
+    queueAudio(
+      {
+        id: `STREAM-${Date.now()}`,
+        type: 'audio',
+        title: customTitle,
+        url: parsed.kind === 'direct' ? parsed.src : parsed.externalUrl,
+        mimeType:
+          parsed.kind === 'youtube'
+            ? 'audio/x-youtube'
+            : parsed.kind === 'soundcloud'
+              ? 'audio/x-soundcloud'
+              : 'audio/mpeg',
+      },
+      true
+    );
+    setStreamInput('');
+    setStreamTitleInput('');
   };
 
   const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 1;
@@ -154,7 +356,7 @@ export function AudioDeck() {
     >
       <audio
         ref={audioRef}
-        src={activeAudio ? resolveMediaUrl(activeAudio.url) : ''}
+        src={parsedSource?.kind === 'direct' ? parsedSource.src : ''}
         loop={loop}
         muted={muted}
         onTimeUpdate={() => setCurrentTime(audioRef.current?.currentTime ?? 0)}
@@ -169,7 +371,102 @@ export function AudioDeck() {
         onPause={() => setPlaying(false)}
       />
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '150px', maxWidth: '210px', flexShrink: 1 }}>
+      {/* Official YouTube / SoundCloud Embed Carrier (grayscale, collapsible) */}
+      {isEmbed && parsedSource && activeAudio && (
+        <div
+          className="audio-embed-dock"
+          role="region"
+          aria-label="External audio carrier"
+          style={{
+            height: embedExpanded ? (parsedSource.kind === 'youtube' ? '208px' : '152px') : '30px',
+          }}
+        >
+          <div className="audio-embed-header">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+              <span className="term-badge">{parsedSource.kind === 'youtube' ? 'YOUTUBE' : 'SOUNDCLOUD'}</span>
+              <span
+                style={{
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                {activeAudio.title}
+              </span>
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+              <a
+                href={parsedSource.externalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hud-icon-btn"
+                title="Open source link in new tab"
+                aria-label="Open source link"
+                style={{ padding: '2px 4px', textDecoration: 'none' }}
+              >
+                <ExternalLink size={11} />
+              </a>
+              <button
+                type="button"
+                className="hud-icon-btn"
+                onClick={() => setEmbedExpanded((v) => !v)}
+                aria-label={embedExpanded ? 'Minimize embedded player' : 'Expand embedded player'}
+                title={embedExpanded ? 'Minimize player' : 'Expand player'}
+                style={{ padding: '2px 4px' }}
+              >
+                {embedExpanded ? <ChevronDown size={11} /> : <ChevronUp size={11} />}
+              </button>
+              <button
+                type="button"
+                className="hud-icon-btn"
+                onClick={stopAudio}
+                aria-label="Close embedded player"
+                title="Close player"
+                style={{ padding: '2px 4px' }}
+              >
+                <X size={11} />
+              </button>
+            </span>
+          </div>
+          <div
+            style={{
+              flex: 1,
+              background: '#070708',
+              overflow: 'hidden',
+              display: embedExpanded ? 'block' : 'none',
+            }}
+          >
+            <iframe
+              key={`${activeAudio.id}-${parsedSource.embedUrl}`}
+              ref={iframeRef}
+              src={parsedSource.embedUrl}
+              title={activeAudio.title}
+              allow="autoplay; encrypted-media; picture-in-picture"
+              sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+              style={{
+                width: '100%',
+                height: '100%',
+                border: 'none',
+                filter: 'grayscale(100%) contrast(1.05)',
+                background: '#070708',
+              }}
+              onLoad={() => {
+                if (parsedSource.kind === 'youtube') {
+                  iframeRef.current?.contentWindow?.postMessage(
+                    JSON.stringify({ event: 'listening', id: activeAudio.id }),
+                    'https://www.youtube-nocookie.com'
+                  );
+                } else {
+                  sendSoundCloudCmd('addEventListener', 'ready');
+                }
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '140px', maxWidth: '210px', flexShrink: 1 }}>
         <Headphones size={13} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
         <div style={{ overflow: 'hidden', minWidth: 0 }}>
           <div
@@ -184,7 +481,9 @@ export function AudioDeck() {
             {activeAudio ? activeAudio.title : 'AUDIO DECK — IDLE'}
           </div>
           <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-            {activeAudio ? `${formatTimeSec(safeCurrent)} / ${formatTimeSec(duration)}` : 'QUEUE EMPTY'}
+            {activeAudio
+              ? `${formatTimeSec(safeCurrent)} / ${duration > 0 ? formatTimeSec(duration) : isEmbed ? 'STREAM' : '00:00'}`
+              : 'QUEUE EMPTY'}
           </div>
         </div>
       </div>
@@ -225,7 +524,7 @@ export function AudioDeck() {
           onClick={() => setLoop(!loop)}
           className={`hud-icon-btn${loop ? ' hud-btn--active' : ''}`}
           aria-label="Toggle audio loop"
-          title="Loop Audio"
+          title="Loop audio"
         >
           <Repeat size={12} />
         </button>
@@ -248,15 +547,9 @@ export function AudioDeck() {
         max={safeDuration}
         step={0.1}
         value={Math.min(safeCurrent, safeDuration)}
-        disabled={!activeAudio}
-        onChange={(e) => {
-          const val = Number(e.target.value);
-          if (audioRef.current && Number.isFinite(val)) {
-            audioRef.current.currentTime = val;
-          }
-          setCurrentTime(val);
-        }}
-        style={{ flex: 1, minWidth: '80px', accentColor: '#c2c2ca', cursor: activeAudio ? 'pointer' : 'default' }}
+        disabled={!activeAudio || duration <= 0}
+        onChange={(e) => handleSeek(Number(e.target.value))}
+        style={{ flex: 1, minWidth: '80px', accentColor: '#c2c2ca', cursor: activeAudio && duration > 0 ? 'pointer' : 'default' }}
       />
 
       <canvas
@@ -311,7 +604,12 @@ export function AudioDeck() {
       </button>
 
       {queueOpen && (
-        <div className="audio-queue-drawer" role="region" aria-label="Audio queue drawer">
+        <div
+          className="audio-queue-drawer"
+          role="region"
+          aria-label="Audio queue drawer"
+          style={isEmbed && embedExpanded ? { bottom: '274px' } : undefined}
+        >
           <div
             style={{
               display: 'flex',
@@ -351,6 +649,48 @@ export function AudioDeck() {
               </button>
             </span>
           </div>
+
+          <form
+            onSubmit={handleAddStreamUrl}
+            style={{
+              padding: '8px',
+              borderBottom: '1px solid var(--border-subtle)',
+              background: 'var(--bg-root)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '5px',
+            }}
+          >
+            <input
+              type="text"
+              value={streamTitleInput}
+              onChange={(e) => setStreamTitleInput(e.target.value)}
+              placeholder="Track label (optional)"
+              aria-label="Stream track label"
+              className="stream-url-input"
+            />
+            <div style={{ display: 'flex', gap: '4px' }}>
+              <input
+                type="text"
+                value={streamInput}
+                onChange={(e) => {
+                  setStreamInput(e.target.value);
+                  if (streamError) setStreamError(null);
+                }}
+                placeholder="YouTube, SoundCloud, or HTTPS audio URL"
+                aria-label="External audio stream URL"
+                className="stream-url-input"
+                style={{ flex: 1, minWidth: 0 }}
+              />
+              <button type="submit" className="hud-btn" style={{ padding: '4px 8px', flexShrink: 0 }}>
+                <Plus size={11} />
+                <span>ADD</span>
+              </button>
+            </div>
+            {streamError && (
+              <div style={{ fontSize: '10px', color: 'var(--text-secondary)' }}>{streamError}</div>
+            )}
+          </form>
 
           <div style={{ overflowY: 'auto', padding: '6px', flex: 1 }}>
             {audioQueue.length === 0 ? (
@@ -392,7 +732,10 @@ export function AudioDeck() {
                     >
                       {String(idx + 1).padStart(2, '0')}. {track.title}
                     </span>
-                    {isActive && <span className="term-badge">ACTIVE</span>}
+                    <span style={{ display: 'inline-flex', gap: '4px', flexShrink: 0 }}>
+                      <span className="term-badge">{getAudioBadgeLabel(track.url)}</span>
+                      {isActive && <span className="term-badge">ACTIVE</span>}
+                    </span>
                   </button>
                 );
               })

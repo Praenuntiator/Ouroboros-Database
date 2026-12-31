@@ -269,7 +269,7 @@ export function DossierRenderer({
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
           {hubCount !== null ? (
-            <span className="term-badge">{hubCount} FILES</span>
+            <span className="term-badge">{hubCount} {hubCount === 1 ? 'FILE' : 'FILES'}</span>
           ) : (
             <span className="term-badge">
               {resolved.locked ? 'LOCKED · ' : ''}
@@ -840,7 +840,7 @@ export function DossierRenderer({
                 ? `ADDITIONAL FILES — ${entry.title}`
                 : `INDEXED FILES — ${entry.title}`}
             </span>
-            <span className="term-badge">{hubEntries.length} FILES</span>
+            <span className="term-badge">{hubEntries.length} {hubEntries.length === 1 ? 'FILE' : 'FILES'}</span>
           </h2>
           <div>
             {hubEntries.map((item) => renderLinkBox(`hub-${item.id}`, item.id, item.title))}

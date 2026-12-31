@@ -59,7 +59,7 @@ describe('parseMirahezeXml', () => {
 
     // 005 TESTLOG 1 renders a valid GFM 3-column table and collapsed header
     const testlog = byTitle.get('005 TESTLOG 1')!;
-    expect(testlog.bodyMarkdown).toContain('## RIDGENITE SCIENTIFIC INSTITUTION');
+    expect(testlog.bodyMarkdown).toContain('## RIDGINITE SCIENTIFIC INSTITUTION');
     expect(testlog.bodyMarkdown).toContain('| Time | Examination | Result |');
     expect(testlog.bodyMarkdown).toContain('| --- | --- | --- |');
     expect(testlog.bodyMarkdown).toContain('| 3 Minutes |');
@@ -139,7 +139,7 @@ describe('parseMirahezeXml', () => {
     const second = parseMirahezeXml(syntheticXml);
     expect(first).toHaveLength(1);
     expect(first[0].id).toBe(second[0].id);
-    expect(first[0].id).toMatch(/^ORB-WIKI-[0-9A-F]{8}$/);
+    expect(first[0].id).toMatch(/^OBDT-WIKI-[0-9A-F]{8}$/);
     expect(first[0].bodyMarkdown).toContain('| Code | Name |');
     expect(first[0].bodyMarkdown).toContain('| --- | --- |');
     expect(first[0].bodyMarkdown).toContain('| A-1 | Subject Alpha |');

@@ -264,7 +264,7 @@ export function VideoViewport() {
             onClick={() => setLoop(!loop)}
             className={`hud-icon-btn${loop ? ' hud-btn--active' : ''}`}
             aria-label="Toggle video loop"
-            title="Toggle Loop"
+            title="Toggle loop"
           >
             <Repeat size={12} />
           </button>
@@ -274,7 +274,7 @@ export function VideoViewport() {
             onClick={() => setRate(rate === 1 ? 1.5 : rate === 1.5 ? 2 : rate === 2 ? 0.5 : 1)}
             className="hud-icon-btn"
             aria-label="Playback speed"
-            title="Playback Speed"
+            title="Playback speed"
             style={{ fontSize: '10px', padding: '3px 6px' }}
           >
             {rate}x
@@ -295,7 +295,7 @@ export function VideoViewport() {
             className="hud-icon-btn"
             style={{ marginLeft: 'auto' }}
             aria-label="Eject optical feed"
-            title="Eject Optical Feed"
+            title="Eject optical feed"
           >
             <X size={12} />
           </button>

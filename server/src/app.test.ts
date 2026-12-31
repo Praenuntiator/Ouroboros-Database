@@ -120,7 +120,7 @@ describe('Ouroboros Database Backend', () => {
     await store.init();
 
     const secretEntry: DossierEntry = {
-      id: 'ORB-TEST-SECRET',
+      id: 'OBDT-TEST-SECRET',
       title: 'Restricted Subject',
       source: 'LOCAL',
       clearance: 4,
@@ -147,13 +147,13 @@ describe('Ouroboros Database Backend', () => {
       knownLocations: ['Sublevel 9'],
       timeline: 'Timeline Prime',
       originOrganization: 'Redacted Org',
-      relatedIds: ['ORB-HUB-INCIDENTS'],
+      relatedIds: ['OBDT-HUB-INCIDENTS'],
       redactedCount: 3,
-      incidents: [{ title: 'Breach Nine', refId: 'ORB-HUB-COMMS', summary: 'secret_incident_44' }],
+      incidents: [{ title: 'Breach Nine', refId: 'OBDT-HUB-COMMS', summary: 'secret_incident_44' }],
       metadata: { handler: 'secret_handler_55' },
     };
     const inlineSecretEntry: DossierEntry = {
-      id: 'ORB-TEST-INLINE',
+      id: 'OBDT-TEST-INLINE',
       title: 'Public File With Inner Block',
       source: 'LOCAL',
       clearance: 2,
@@ -171,8 +171,8 @@ describe('Ouroboros Database Backend', () => {
 
     // Locked entry in listEntries & getEntry must omit all extended/sensitive fields
     const listRes = await request(app).get('/api/entries?clearance=2');
-    const lockedFromList = listRes.body.entries.find((e: DossierEntry) => e.id === 'ORB-TEST-SECRET');
-    const getRes = await request(app).get('/api/entries/ORB-TEST-SECRET?clearance=2');
+    const lockedFromList = listRes.body.entries.find((e: DossierEntry) => e.id === 'OBDT-TEST-SECRET');
+    const getRes = await request(app).get('/api/entries/OBDT-TEST-SECRET?clearance=2');
     expect(getRes.status).toBe(200);
 
     for (const locked of [lockedFromList, getRes.body.entry]) {
@@ -216,25 +216,25 @@ describe('Ouroboros Database Backend', () => {
       'secret_handler_55',
     ]) {
       const searchRes = await request(app).get(`/api/entries?clearance=2&q=${encodeURIComponent(term)}`);
-      expect(searchRes.body.entries.some((e: DossierEntry) => e.id === 'ORB-TEST-SECRET')).toBe(false);
+      expect(searchRes.body.entries.some((e: DossierEntry) => e.id === 'OBDT-TEST-SECRET')).toBe(false);
     }
 
     // Secret title/id remains findable by metadata
     const titleSearch = await request(app).get('/api/entries?clearance=2&q=Restricted%20Subject');
-    expect(titleSearch.body.entries.some((e: DossierEntry) => e.id === 'ORB-TEST-SECRET')).toBe(true);
+    expect(titleSearch.body.entries.some((e: DossierEntry) => e.id === 'OBDT-TEST-SECRET')).toBe(true);
 
     // Search inside ||INNER_OUROBOROS:...|| must NOT match below L4, MUST match at L4
     const innerLow = await request(app).get('/api/entries?clearance=2&q=inner_token_xyz123');
-    expect(innerLow.body.entries.some((e: DossierEntry) => e.id === 'ORB-TEST-INLINE')).toBe(false);
+    expect(innerLow.body.entries.some((e: DossierEntry) => e.id === 'OBDT-TEST-INLINE')).toBe(false);
     const innerHigh = await request(app).get('/api/entries?clearance=4&q=inner_token_xyz123');
-    expect(innerHigh.body.entries.some((e: DossierEntry) => e.id === 'ORB-TEST-INLINE')).toBe(true);
+    expect(innerHigh.body.entries.some((e: DossierEntry) => e.id === 'OBDT-TEST-INLINE')).toBe(true);
 
     // Secret alias probing blocked below entry clearance
     const aliasBlocked = await request(app).get('/api/entries/CipherGhostAlias?clearance=2');
     expect(aliasBlocked.status).toBe(404);
     const aliasAllowed = await request(app).get('/api/entries/CipherGhostAlias?clearance=4');
     expect(aliasAllowed.status).toBe(200);
-    expect(aliasAllowed.body.entry.id).toBe('ORB-TEST-SECRET');
+    expect(aliasAllowed.body.entry.id).toBe('OBDT-TEST-SECRET');
   });
 
   it('hardens parseClearance, safe URI decoding, OFFLINE exclusion, and status aliases', async () => {
@@ -378,7 +378,7 @@ describe('Ouroboros Database Backend', () => {
     const discordPath = path.join(dataDir, 'discord-entries.json');
     const discordData = JSON.parse(await fs.readFile(discordPath, 'utf-8')) as DossierEntry[];
     discordData.push({
-      id: 'ORB-RESEED-TEST',
+      id: 'OBDT-RESEED-TEST',
       title: 'Reseeded Discord Entry',
       source: 'DISCORD',
       clearance: 1,
@@ -394,7 +394,7 @@ describe('Ouroboros Database Backend', () => {
 
     const store3 = new DossierStore(dataDir);
     await store3.init();
-    expect(store3.getEntry('ORB-RESEED-TEST', 1)).not.toBeNull();
+    expect(store3.getEntry('OBDT-RESEED-TEST', 1)).not.toBeNull();
   });
 
   it('parses Unicode/deduplicated sections and computes clearance-separated backlinks', async () => {
@@ -438,7 +438,7 @@ describe('Ouroboros Database Backend', () => {
 
     await store.upsertEntries([
       {
-        id: 'ORB-BL-TARGET',
+        id: 'OBDT-BL-TARGET',
         title: 'Backlink Target',
         source: 'LOCAL',
         clearance: 1,
@@ -452,7 +452,7 @@ describe('Ouroboros Database Backend', () => {
         aliases: ['Target Alias'],
       },
       {
-        id: 'ORB-BL-PUBLIC',
+        id: 'OBDT-BL-PUBLIC',
         title: 'Public Referrer',
         source: 'LOCAL',
         clearance: 2,
@@ -464,10 +464,10 @@ describe('Ouroboros Database Backend', () => {
           '[[Backlink_Target#Anchor]] [[Target Alias|Label]] [[File:Backlink Target.png]]\n```\n[[Backlink Target]]\n```\n||INNER_OUROBOROS: [[Backlink Target]] ||',
         tags: [],
         media: [],
-        relatedIds: ['ORB-BL-TARGET'],
+        relatedIds: ['OBDT-BL-TARGET'],
       },
       {
-        id: 'ORB-BL-LOCKED',
+        id: 'OBDT-BL-LOCKED',
         title: 'Locked Referrer',
         source: 'LOCAL',
         clearance: 5,
@@ -480,7 +480,7 @@ describe('Ouroboros Database Backend', () => {
         media: [],
       },
       {
-        id: 'ORB-BL-INNER-ONLY',
+        id: 'OBDT-BL-INNER-ONLY',
         title: 'Inner Only Referrer',
         source: 'LOCAL',
         clearance: 2,
@@ -494,21 +494,21 @@ describe('Ouroboros Database Backend', () => {
       },
     ]);
 
-    const atL2 = store.getEntry('ORB-BL-TARGET', 2);
+    const atL2 = store.getEntry('OBDT-BL-TARGET', 2);
     expect(atL2?.referencedBy).toEqual([
-      { id: 'ORB-BL-PUBLIC', title: 'Public Referrer', category: 'Incidents', clearance: 2 },
+      { id: 'OBDT-BL-PUBLIC', title: 'Public Referrer', category: 'Incidents', clearance: 2 },
     ]);
     expect(atL2?.restrictedBacklinkCount).toBe(1);
 
-    const atL4 = store.getEntry('ORB-BL-TARGET', 4);
-    expect(atL4?.referencedBy?.map((b) => b.id)).toEqual(['ORB-BL-PUBLIC', 'ORB-BL-INNER-ONLY']);
+    const atL4 = store.getEntry('OBDT-BL-TARGET', 4);
+    expect(atL4?.referencedBy?.map((b) => b.id)).toEqual(['OBDT-BL-PUBLIC', 'OBDT-BL-INNER-ONLY']);
     expect(atL4?.restrictedBacklinkCount).toBe(1);
 
-    const atL5 = store.getEntry('ORB-BL-TARGET', 5);
+    const atL5 = store.getEntry('OBDT-BL-TARGET', 5);
     expect(atL5?.referencedBy?.map((b) => b.id)).toEqual([
-      'ORB-BL-LOCKED',
-      'ORB-BL-PUBLIC',
-      'ORB-BL-INNER-ONLY',
+      'OBDT-BL-LOCKED',
+      'OBDT-BL-PUBLIC',
+      'OBDT-BL-INNER-ONLY',
     ]);
     expect(atL5?.restrictedBacklinkCount).toBe(0);
 
@@ -522,7 +522,7 @@ describe('Ouroboros Database Backend', () => {
     await fs.writeFile(xmlFilePath, mutatedXml, 'utf-8');
     const storeXmlReload = new DossierStore(dataDir);
     await storeXmlReload.init();
-    expect(storeXmlReload.getEntry('XML Mutated Entry', 1)?.id).toBe('ORB-WIKI-901');
+    expect(storeXmlReload.getEntry('XML Mutated Entry', 1)?.id).toBe('OBDT-WIKI-901');
   });
 
   it('guards prototype keys, malformed URIs, symlink media escapes, strict clearance, malformed ingest, empty source, and case-insensitive Range', async () => {
@@ -531,7 +531,7 @@ describe('Ouroboros Database Backend', () => {
     await store.init();
     await store.upsertEntries([
       {
-        id: 'ORB-PROTO-REF',
+        id: 'OBDT-PROTO-REF',
         title: 'Prototype Link Test',
         source: 'LOCAL',
         clearance: 2,
@@ -609,16 +609,16 @@ describe('Ouroboros Database Backend', () => {
     expect(upperRange.headers['content-length']).toBe('11');
 
     // Deep-clone mutation isolation on both getEntry and listEntries
-    const got = store.getEntry('ORB-PROTO-REF', 3)!;
+    const got = store.getEntry('OBDT-PROTO-REF', 3)!;
     got.tags.push('mutated');
     got.aliases!.push('mutated-alias');
     got.metadata!.note = 'mutated';
     got.media[0].title = 'mutated';
     got.incidents![0].title = 'mutated';
-    const listed = store.listEntries({ clearance: 3 }).find((e) => e.id === 'ORB-PROTO-REF')!;
+    const listed = store.listEntries({ clearance: 3 }).find((e) => e.id === 'OBDT-PROTO-REF')!;
     listed.tags.push('list-mutated');
 
-    const fresh = store.getEntry('ORB-PROTO-REF', 3)!;
+    const fresh = store.getEntry('OBDT-PROTO-REF', 3)!;
     expect(fresh.tags).toEqual(['t1']);
     expect(fresh.aliases).toEqual(['proto-alias']);
     expect(fresh.metadata?.note).toBe('original');
@@ -663,7 +663,7 @@ describe('Ouroboros Database Backend', () => {
     await store.init();
     await store.upsertEntries([
       {
-        id: 'ORB-MIXED-FENCE',
+        id: 'OBDT-MIXED-FENCE',
         title: 'Mixed Fence Referrer',
         source: 'LOCAL',
         clearance: 2,
@@ -676,7 +676,7 @@ describe('Ouroboros Database Backend', () => {
         media: [],
       },
       {
-        id: 'ORB-HASH-REF',
+        id: 'OBDT-HASH-REF',
         title: 'Hash Anchor Referrer',
         source: 'LOCAL',
         clearance: 2,
@@ -689,7 +689,7 @@ describe('Ouroboros Database Backend', () => {
         media: [],
       },
       {
-        id: 'ORB-UNCLOSED-INNER',
+        id: 'OBDT-UNCLOSED-INNER',
         title: 'Unclosed Inner Entry',
         source: 'LOCAL',
         clearance: 2,
@@ -702,7 +702,7 @@ describe('Ouroboros Database Backend', () => {
         media: [],
       },
       {
-        id: 'ORB-CODE-INNER',
+        id: 'OBDT-CODE-INNER',
         title: 'Code Block Inner Literal',
         source: 'LOCAL',
         clearance: 2,
@@ -723,22 +723,22 @@ describe('Ouroboros Database Backend', () => {
     expect(hashRes.status).toBe(200);
     expect(hashRes.body.entry.title).toBe('005 TESTLOG 1');
     const backlinkIds = hashRes.body.entry.referencedBy.map((b: { id: string }) => b.id);
-    expect(backlinkIds).toContain('ORB-HASH-REF');
-    expect(backlinkIds).not.toContain('ORB-MIXED-FENCE');
-    expect(backlinkIds).not.toContain('ORB-UNCLOSED-INNER');
+    expect(backlinkIds).toContain('OBDT-HASH-REF');
+    expect(backlinkIds).not.toContain('OBDT-MIXED-FENCE');
+    expect(backlinkIds).not.toContain('OBDT-UNCLOSED-INNER');
 
     const testlogL4 = store.getEntry('005 TESTLOG 1', 4);
-    expect(testlogL4?.referencedBy?.map((b) => b.id)).toContain('ORB-UNCLOSED-INNER');
+    expect(testlogL4?.referencedBy?.map((b) => b.id)).toContain('OBDT-UNCLOSED-INNER');
 
     // Unclosed INNER_OUROBOROS must not leak to L3 search or sections, visible at L4
     const unclosedL3 = store.listEntries({ q: 'unclosed_inner_leak_4455', clearance: 3 });
-    expect(unclosedL3.some((e) => e.id === 'ORB-UNCLOSED-INNER')).toBe(false);
+    expect(unclosedL3.some((e) => e.id === 'OBDT-UNCLOSED-INNER')).toBe(false);
     const unclosedL4 = store.listEntries({ q: 'unclosed_inner_leak_4455', clearance: 4 });
-    expect(unclosedL4.some((e) => e.id === 'ORB-UNCLOSED-INNER')).toBe(true);
-    expect(store.getEntry('ORB-UNCLOSED-INNER', 3)?.sections?.map((s) => s.title)).toEqual(['Public Head']);
+    expect(unclosedL4.some((e) => e.id === 'OBDT-UNCLOSED-INNER')).toBe(true);
+    expect(store.getEntry('OBDT-UNCLOSED-INNER', 3)?.sections?.map((s) => s.title)).toEqual(['Public Head']);
 
     // Literal ||INNER_OUROBOROS: inside code block must not swallow subsequent public prose/headings at L3
     const codeInnerL3 = store.listEntries({ q: 'public_after_code_6677', clearance: 3 });
-    expect(codeInnerL3.some((e) => e.id === 'ORB-CODE-INNER')).toBe(true);
+    expect(codeInnerL3.some((e) => e.id === 'OBDT-CODE-INNER')).toBe(true);
   });
 });

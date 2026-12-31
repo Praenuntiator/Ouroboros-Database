@@ -265,7 +265,7 @@ class TestT4Workflows(unittest.TestCase):
                     cli.fill("search Znac")
                     cli.press("Enter")
                     sess.page.wait_for_timeout(350)
-                    self.assertRegex(sess.page.locator("main").inner_text(), r"FOUND\s+\d+\s+ENTRIES|ORB-WIKI-029")
+                    self.assertRegex(sess.page.locator("main").inner_text(), r"FOUND\s+\d+\s+ENTRIES|OBDT-WIKI-029")
 
                     # Check enhanced media controls present
                     video_aside = sess.page.locator("aside").nth(1)
@@ -333,7 +333,7 @@ class TestT4Workflows(unittest.TestCase):
             self.assertIn("Oath", sess.page.locator("main h1").inner_text())
             self.assertEqual(sess.errors(), [])
 
-    # Workflow 7: Entities ORB-ENT-017 split cross-navigation
+    # Workflow 7: Entities OBDT-ENT-017 split cross-navigation
     def test_wf07_entities_split_dossiers_navigation(self) -> None:
         with self.pw.new_session() as sess:
             sess.goto_and_wait(self.server.url)

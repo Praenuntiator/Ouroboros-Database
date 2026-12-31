@@ -127,7 +127,7 @@ export function TopTelemetryBar() {
         <button
           type="button"
           onClick={() => setIngestOpen(true)}
-          title="Open Archive Ingestion Console"
+          title="Open archive ingestion console"
           aria-label="Ingest archive data"
           className="hud-btn telemetry-ingest-btn"
         >
@@ -148,7 +148,7 @@ export function TopTelemetryBar() {
         <button
           type="button"
           onClick={() => setSfxEnabled(!sfxEnabled)}
-          title="Toggle Terminal Audio Cues"
+          title="Toggle terminal audio cues"
           aria-label="Toggle terminal audio cues"
           className={`hud-icon-btn telemetry-desktop-only${sfxEnabled ? ' hud-btn--active' : ''}`}
         >
@@ -158,7 +158,7 @@ export function TopTelemetryBar() {
         <button
           type="button"
           onClick={() => setScanlines(!scanlines)}
-          title="Toggle Subtle Scanlines"
+          title="Toggle subtle scanlines"
           aria-label="Toggle subtle scanlines"
           className={`hud-icon-btn telemetry-desktop-only${scanlines ? ' hud-btn--active' : ''}`}
         >

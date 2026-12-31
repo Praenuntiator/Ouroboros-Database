@@ -334,15 +334,15 @@ class TestT1UiCore(unittest.TestCase):
             status, _, data = http_raw(self.server.url, f"/assets/{jf.name}")
             self.assertEqual(status, 200)
             self.assertFalse(
-                "ORB-WIKI-003" in data.decode("utf-8", errors="replace"),
-                f"Residual ORB-WIKI-003 found in served client bundle {jf.name}.",
+                any(tok in data.decode("utf-8", errors="replace") for tok in ("ORB-WIKI-003", "OBDT-WIKI-003")),
+                f"Residual ORB-WIKI-003/OBDT-WIKI-003 found in served client bundle {jf.name}.",
             )
 
         with self.pw.new_session() as sess:
             sess.goto_and_wait(self.server.url)
             self.assertFalse(
-                "ORB-WIKI-003" in sess.page.content(),
-                "Residual ORB-WIKI-003 found in rendered HTML/DOM.",
+                any(tok in sess.page.content() for tok in ("ORB-WIKI-003", "OBDT-WIKI-003")),
+                "Residual ORB-WIKI-003/OBDT-WIKI-003 found in rendered HTML/DOM.",
             )
             self.assertEqual(sess.errors(), [])
 

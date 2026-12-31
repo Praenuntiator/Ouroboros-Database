@@ -18,6 +18,7 @@ import {
   type SystemStatus,
 } from '../types/clearance';
 import { slugifyHeading, splitTargetAndAnchor } from '../utils/dossierText';
+import { parseAudioSource } from '../utils/audioEmbed';
 import {
   fetchEntries as fetchEntriesApi,
   fetchEntry as fetchEntryApi,
@@ -408,7 +409,7 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         const entry = await fetchEntryApi(target, clearanceRef.current, controller.signal);
         if (seq !== entrySeqRef.current) return false;
         if (!entry) {
-          appendLine('warn', `FILE NOT ARCHIVED: "${target}"`);
+          appendLine('warn', `FILE NOT ARCHIVED: "${target}".`);
           return false;
         }
 
@@ -651,8 +652,9 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
             '  status               Display archive system status',
             '  play video <id>      Mount optical feed by dossier/media ID',
             '  play audio <id>      Queue audio feed by dossier/media ID',
+            '  play url <url>       Queue YouTube, SoundCloud, or HTTPS audio stream',
             '  stop video|audio     Halt active media channel',
-            '  auth <tier>          Set clearance (Visitor..Administrator)',
+            '  auth <tier>          Set clearance (Visitor–Administrator)',
             '  sync relay           Trigger live archive relay sync',
             '  clear                Clear terminal output',
           ].join('\n')
@@ -696,7 +698,7 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
           .map((e) => `  [${e.id}] ${e.title} (${e.category} · L${e.clearance})`)
           .join('\n');
         const extra = list.length > 12 ? `\n  ... AND ${list.length - 12} MORE FILES.` : '';
-        appendLine('out', `LISTING ${list.length} FILES:\n${preview}${extra}`);
+        appendLine('out', `LISTING ${list.length} ${list.length === 1 ? 'FILE' : 'FILES'}:\n${preview}${extra}`);
         return;
       }
 
@@ -711,7 +713,7 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
               .slice(0, 8)
               .map((e) => `  [${e.id}] ${e.title} (${e.category} · ${getClearanceName(e.clearance)})`)
               .join('\n');
-            appendLine('out', `FOUND ${list.length} ENTRIES:\n${formatted}`);
+            appendLine('out', `FOUND ${list.length} ${list.length === 1 ? 'ENTRY' : 'ENTRIES'}:\n${formatted}`);
           }
         }
         return;
@@ -733,7 +735,7 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         }
         const e = await fetchEntryApi(arg, clearanceRef.current);
         if (!e) {
-          appendLine('warn', `FILE NOT ARCHIVED: "${arg}"`);
+          appendLine('warn', `FILE NOT ARCHIVED: "${arg}".`);
           return;
         }
         if (e.locked) {
@@ -776,8 +778,37 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         const [kind, ...idParts] = rest;
         const target = idParts.join(' ').trim();
         const kindLow = (kind ?? '').toLowerCase();
-        if (!kindLow || !target || (kindLow !== 'video' && kindLow !== 'audio')) {
-          appendLine('warn', 'USAGE: play video <dossier-id> | play audio <dossier-id>');
+        if (!kindLow || !target || (kindLow !== 'video' && kindLow !== 'audio' && kindLow !== 'url')) {
+          appendLine('warn', 'USAGE: play video <dossier-id> | play audio <dossier-id> | play url <https://...>');
+          return;
+        }
+
+        if (kindLow === 'url') {
+          const parsed = parseAudioSource(target);
+          if (!parsed) {
+            appendLine('warn', 'INVALID URL. USE A YOUTUBE, SOUNDCLOUD, OR HTTPS AUDIO LINK.');
+            return;
+          }
+          queueAudio(
+            {
+              id: `STREAM-${Date.now()}`,
+              type: 'audio',
+              title:
+                parsed.kind === 'youtube'
+                  ? `YouTube Stream (${parsed.videoId})`
+                  : parsed.kind === 'soundcloud'
+                    ? 'SoundCloud Track'
+                    : 'External Audio Stream',
+              url: parsed.kind === 'direct' ? parsed.src : parsed.externalUrl,
+              mimeType:
+                parsed.kind === 'youtube'
+                  ? 'audio/x-youtube'
+                  : parsed.kind === 'soundcloud'
+                    ? 'audio/x-soundcloud'
+                    : 'audio/mpeg',
+            },
+            true
+          );
           return;
         }
 
@@ -820,7 +851,7 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         try {
           const data = await triggerArchiveRelay();
           if (data.ok) {
-            appendLine('out', `ARCHIVE RELAY SYNC COMPLETE: ${data.imported ?? 0} TRANSMISSIONS.`);
+            appendLine('out', `ARCHIVE RELAY SYNC COMPLETE: ${data.imported ?? 0} ${(data.imported ?? 0) === 1 ? 'TRANSMISSION' : 'TRANSMISSIONS'}.`);
             await refreshEntries();
           } else if (data.error === 'STATIC_NODE_READONLY') {
             appendLine('warn', 'CLOUD SNAPSHOT NODE — LIVE RELAY REQUIRES AN ACTIVE SERVER NODE.');

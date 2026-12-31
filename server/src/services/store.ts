@@ -11,7 +11,7 @@ import type {
 } from '../types.js';
 import { parseMirahezeXml } from '../parsers/mirahezeParser.js';
 
-export const PARSER_VERSION = 'm6-v1';
+export const PARSER_VERSION = 'obdt-v1';
 
 export const DEFAULT_TITLE_ALIASES: Record<string, string> = {
   '#005 testlog 1': '005 TESTLOG 1',
@@ -375,7 +375,7 @@ export class DossierStore {
 
     const hubEntries: DossierEntry[] = [
       {
-        id: 'ORB-HUB-INCIDENTS',
+        id: 'OBDT-HUB-INCIDENTS',
         title: 'Incidents',
         source: 'LOCAL',
         clearance: 1,
@@ -425,7 +425,7 @@ export class DossierStore {
         media: [],
       },
       {
-        id: 'ORB-HUB-COMMS',
+        id: 'OBDT-HUB-COMMS',
         title: 'Communications',
         source: 'LOCAL',
         clearance: 1,
@@ -458,6 +458,10 @@ export class DossierStore {
           '[[Unauthorized Audio Recording 001 (Stecht Sekair)]]',
           '',
           '[[Corrupted Record — FILE NOT FOUND]]',
+          '',
+          '### Archived Audio & Soundtracks',
+          '',
+          '[[Ouroboros Database — Original Soundtrack Archive]]',
           '',
           '*Select a transmission above to inspect its recovered contents.*',
         ].join('\n'),
