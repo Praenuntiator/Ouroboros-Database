@@ -317,7 +317,7 @@ class TestT4Workflows(unittest.TestCase):
             self._select_clearance(sess.page, "Member")
             sess.page.locator("main").get_by_role("button", name=re.compile(r"^Systems\b", re.I)).first.click()
             sess.page.wait_for_timeout(250)
-            sess.page.locator("main").get_by_role("button", name=re.compile(r"Timeline Alpha,\s*Daeya", re.I)).first.click()
+            sess.page.locator("main").get_by_role("button", name=re.compile(r"^Timeline Alpha,\s*Daeya", re.I)).first.click()
             sess.page.wait_for_timeout(250)
             self.assertIn("Timeline Alpha, Daeya", sess.page.locator("main h1").inner_text())
 

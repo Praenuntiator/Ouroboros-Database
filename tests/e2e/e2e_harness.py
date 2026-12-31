@@ -36,7 +36,6 @@ FFMPEG_BIN = Path("/opt/ms-playwright/ffmpeg-1013/ffmpeg-linux")
 OUROBOROS_CATEGORIES = [
     "Incidents",
     "Communications",
-    "Prime//Omega Hub",
     "Entities",
     "Factions",
     "Locations",
@@ -67,6 +66,7 @@ EXTENDED_REDACT_FIELDS = (
     "affiliations",
     "knownLocations",
     "timeline",
+    "timelineGroup",
     "originOrganization",
     "relatedIds",
     "incidents",

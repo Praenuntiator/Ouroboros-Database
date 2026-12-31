@@ -42,13 +42,20 @@ describe('parseMirahezeXml', () => {
     const matter = byTitle.get('Matter Examination (#005)');
     expect(matter?.aliases).toBeUndefined();
 
-    // OFFLINE keeps id='Ouroboros Database' and links Incidents, Communications, and Particulars
+    // OFFLINE keeps id='Ouroboros Database' and links only the 7 top-level hubs (no Uncategorized/Studio Hub/Prime//Omega Hub)
     const offline = byTitle.get('OFFLINE');
     expect(offline?.id).toBe('Ouroboros Database');
     expect(offline?.bodyMarkdown).toContain('[[Incidents]]');
     expect(offline?.bodyMarkdown).toContain('[[Communications]]');
     expect(offline?.bodyMarkdown).toContain('[[Particulars]]');
     expect(offline?.bodyMarkdown).not.toContain('[[Uncategorized]]');
+    expect(offline?.bodyMarkdown).not.toContain('[[Studio Hub]]');
+    expect(offline?.bodyMarkdown).not.toContain('[[Prime//Omega Hub]]');
+
+    // Prime//Omega Hub is renamed to ALPHA//OMEGA under Locations and links derived Alpha:Daeya
+    const alphaOmega = byTitle.get('ALPHA//OMEGA');
+    expect(alphaOmega?.category).toBe('Locations');
+    expect(alphaOmega?.bodyMarkdown).toContain('[[Alpha:Daeya]]');
 
     // Systems links Timeline Alpha, Daeya
     expect(byTitle.get('Systems')?.bodyMarkdown).toContain('## [[Timeline Alpha, Daeya]]');

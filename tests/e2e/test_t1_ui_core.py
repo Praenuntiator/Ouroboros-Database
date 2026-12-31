@@ -315,7 +315,7 @@ class TestT1UiCore(unittest.TestCase):
     def test_zero_raw_js_notations_and_wikitext_in_dom(self) -> None:
         dossiers = [
             ("OFFLINE", "OFFLINE"),
-            ("Prime//Omega Hub", "Prime//Omega Hub"),
+            ("Locations", "Locations"),
             ("Systems", "Systems"),
             ("Znac", "Znac"),
         ]

@@ -12,7 +12,14 @@ import type { DossierEntry } from '../types.js';
  */
 const WIKI_NOTATION_MAP: Record<
   string,
-  { id?: string; classification: string; status: string; isHub?: boolean; parentHubId?: string }
+  {
+    id?: string;
+    classification: string;
+    status: string;
+    isHub?: boolean;
+    parentHubId?: string;
+    timelineGroup?: string;
+  }
 > = {
   // Hubs & Root Index
   'Ouroboros Database': { classification: '⌘', status: '0S', isHub: true },
@@ -20,31 +27,38 @@ const WIKI_NOTATION_MAP: Record<
   'OBDT-WIKI-021': { id: '⌘-⛉', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Factions
   'OBDT-WIKI-022': { id: '⌘-⛋', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Locations
   'OBDT-WIKI-024': { id: '⌘-⏢', classification: '⌘', status: '0S' }, // Folded into The Studio
-  'OBDT-WIKI-025': { id: '⌘-Ϡ', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Prime//Omega Hub
+  'OBDT-WIKI-025': {
+    id: '⌘-Ϡ',
+    classification: '⌘',
+    status: '0S',
+    isHub: true,
+    parentHubId: '⌘-⛋',
+    timelineGroup: 'ALPHA//OMEGA',
+  }, // ALPHA//OMEGA (sub-hub of Locations)
   'OBDT-WIKI-030': { id: '⌘-⍌', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Systems
 
   // Studio Canon (Host explicitly defines `0S✺` in its body text)
-  'OBDT-WIKI-013': { id: '⸿-Ħ', classification: '⸿', status: '0S✺', parentHubId: '⸿-⏣' }, // Host (Ħ-0)
-  'OBDT-WIKI-012': { id: '⸿-☎', classification: '⸿', status: '0S✺', parentHubId: '⸿-⏣' }, // ☎
+  'OBDT-WIKI-013': { id: '⸿-Ħ', classification: '⸿', status: '0S✺', parentHubId: '⸿-⏣', timelineGroup: 'Extra-Cyclic & Inter-Cyclic' }, // Host (Ħ-0)
+  'OBDT-WIKI-012': { id: '⸿-☎', classification: '⸿', status: '0S✺', parentHubId: '⸿-⏣', timelineGroup: 'Extra-Cyclic & Inter-Cyclic' }, // ☎
 
-  // Prime//Omega & Cosmology
-  'OBDT-WIKI-017': { id: '⸿-Ω', classification: '⸿', status: '0U⇄' }, // Eternal Cycle, Timeline Ω
-  'OBDT-WIKI-016': { id: '⸿-⚸', classification: '⸿◈', status: '0S⧖' }, // Homo sapien subterraneus
-  'OBDT-WIKI-006': { id: '⸿-⍟', classification: '⸿⌖', status: '◌S⧖' }, // Nexus.021
+  // ALPHA//OMEGA & Cosmology
+  'OBDT-WIKI-017': { id: '⸿-Ω', classification: '⸿', status: '0U⇄', parentHubId: '⌘-Ϡ', timelineGroup: 'ALPHA//OMEGA' }, // Eternal Cycle, Timeline Ω
+  'OBDT-WIKI-016': { id: '⸿-⚸', classification: '⸿◈', status: '0S⧖', parentHubId: '⌘-⍄', timelineGroup: 'ALPHA//OMEGA · Alpha:Daeya' }, // Homo sapien subterraneus
+  'OBDT-WIKI-006': { id: '⸿-⍟', classification: '⸿⌖', status: '◌S⧖', timelineGroup: 'Extra-Cyclic & Inter-Cyclic' }, // Nexus.021
 
   // Restricted Incidents & Logs
-  'OBDT-WIKI-009': { id: '⸿-⍙', classification: '⸿☩', status: '◫X' }, // 1959-10-11
-  'OBDT-WIKI-010': { id: '⸿-⚨', classification: '⸿☩', status: '◫Q' }, // THE TITAN AND THE TYRANT
-  'OBDT-WIKI-014': { id: '⸿-⌸', classification: '⸿☩', status: '◫U' }, // Matter Examination (#005)
-  'OBDT-WIKI-015': { id: '⸿-⌹', classification: '⸿☩', status: '◫U' }, // 005 TESTLOG 1
+  'OBDT-WIKI-009': { id: '⸿-⍙', classification: '⸿☩', status: '◫X', parentHubId: '⌘-⍡', timelineGroup: 'ALPHA//OMEGA · Alpha:Daeya' }, // 1959-10-11
+  'OBDT-WIKI-010': { id: '⸿-⚨', classification: '⸿☩', status: '◫Q', parentHubId: '⌘-⍡', timelineGroup: 'ALPHA//OMEGA · Alpha:Daeya' }, // THE TITAN AND THE TYRANT
+  'OBDT-WIKI-014': { id: '⸿-⌸', classification: '⸿☩', status: '◫U', parentHubId: '⌘-⍡', timelineGroup: 'ALPHA//OMEGA · Alpha:Daeya' }, // Matter Examination (#005)
+  'OBDT-WIKI-015': { id: '⸿-⌹', classification: '⸿☩', status: '◫U', parentHubId: '⌘-⍡', timelineGroup: 'ALPHA//OMEGA · Alpha:Daeya' }, // 005 TESTLOG 1
 
   // Systems & Regional Reference
-  'OBDT-WIKI-029': { id: '⌺-⚚', classification: '⌺', status: '0S' }, // Znac
-  'OBDT-WIKI-033': { id: '⌖-⟠', classification: '⌖', status: '0S' }, // Timeline Alpha, Daeya
+  'OBDT-WIKI-029': { id: '⌺-⚚', classification: '⌺', status: '0S', timelineGroup: 'ALPHA//OMEGA · Alpha:Daeya' }, // Znac
+  'OBDT-WIKI-033': { id: '⌖-⟠', classification: '⌖', status: '0S', parentHubId: '⌘-⌱', timelineGroup: 'ALPHA//OMEGA · Alpha:Daeya' }, // Timeline Alpha, Daeya
 
   // Communications & Transcripts
-  'OBDT-WIKI-007': { id: '※-§', classification: '※', status: '◫S' }, // Declassified Transcriptions
-  'OBDT-WIKI-018': { id: '※-⏦', classification: '※', status: '◌Q✺' }, // Recording: Gap
+  'OBDT-WIKI-007': { id: '※-§', classification: '※', status: '◫S', parentHubId: '⌘-⍭', timelineGroup: 'Extra-Cyclic & Inter-Cyclic' }, // Declassified Transcriptions
+  'OBDT-WIKI-018': { id: '※-⏦', classification: '※', status: '◌Q✺', parentHubId: '⌘-⍭', timelineGroup: 'Extra-Cyclic & Inter-Cyclic' }, // Recording: Gap
 };
 
 export function enrichWikiEntryNotation(entry: DossierEntry): DossierEntry {
@@ -59,6 +73,7 @@ export function enrichWikiEntryNotation(entry: DossierEntry): DossierEntry {
     status: entry.status || mapped.status,
     ...(mapped.isHub ? { isHub: true } : {}),
     ...(mapped.parentHubId ? { parentHubId: mapped.parentHubId } : {}),
+    ...(mapped.timelineGroup ? { timelineGroup: mapped.timelineGroup } : {}),
   };
 }
 
@@ -68,7 +83,8 @@ export function buildSymbolKeyEntry(): DossierEntry {
     title: 'Symbol Key',
     source: 'LOCAL',
     clearance: 1,
-    category: 'Prime//Omega Hub',
+    category: 'Systems',
+    timelineGroup: 'Extra-Cyclic & Inter-Cyclic',
     timestamp: '[REDACTED]',
     authorNode: 'Ouroboros Database',
     summary:
@@ -230,7 +246,7 @@ export function buildSymbolKeyEntry(): DossierEntry {
       '',
       '- [[Host]] (`⸿-Ħ`) — Origin of the `0S✺` status notation',
       '- [[☎]] (`⸿-☎`) · [[The Studio]] (`⸿-⏣`) · [[Spectors]] (`見-Ꙩ`) · [[Identities]] (`⤫-⍁`) · [[Dementors]] (`🌢-Ꙭ`)',
-      '- [[Prime//Omega Hub]] (`⌘-Ϡ`) · [[Incidents]] (`⌘-☡`) · [[Communications]] (`⌘-⟿`)',
+      '- [[ALPHA//OMEGA]] (`⌘-Ϡ`) · [[Incidents]] (`⌘-☡`) · [[Communications]] (`⌘-⟿`)',
     ].join('\n'),
   };
 }

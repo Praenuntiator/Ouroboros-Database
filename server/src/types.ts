@@ -18,7 +18,6 @@ export const CLEARANCE_NAMES: Record<ClearanceLevel, ClearanceName> = {
 export const OUROBOROS_CATEGORIES = [
   'Incidents',
   'Communications',
-  'Prime//Omega Hub',
   'Entities',
   'Factions',
   'Locations',
@@ -27,6 +26,18 @@ export const OUROBOROS_CATEGORIES = [
 ] as const;
 
 export type OuroborosCategory = (typeof OUROBOROS_CATEGORIES)[number];
+
+export const TIMELINE_GROUP_ORDER = [
+  'ALPHA//OMEGA',
+  'ALPHA//OMEGA · Alpha:Daeya',
+  'Culzenia (Sanctogae)',
+  'Dominion of Pinzhao (2044)',
+  'Times Fallen (2024)',
+  'Extraplanar',
+  'Mythos',
+  'Jyorvn',
+  'Extra-Cyclic & Inter-Cyclic',
+] as const;
 
 export interface MediaAttachment {
   id: string;
@@ -88,6 +99,7 @@ export interface DossierEntry {
   restrictedBacklinkCount?: number;
   isHub?: boolean;
   parentHubId?: string;
+  timelineGroup?: string;
 }
 
 export interface SystemStatus {

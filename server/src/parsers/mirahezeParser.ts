@@ -75,10 +75,13 @@ function inferCategory(title: string): OuroborosCategory {
   }
   if (
     title === 'Prime//Omega Hub' ||
-    lower.includes('eternal cycle') ||
-    lower.includes('homo sapien')
+    title === 'ALPHA//OMEGA' ||
+    lower.includes('eternal cycle')
   ) {
-    return 'Prime//Omega Hub';
+    return 'Locations';
+  }
+  if (lower.includes('homo sapien')) {
+    return 'Entities';
   }
   if (title === 'Entities') return 'Entities';
   if (title === 'Factions' || lower.includes('timeline alpha')) return 'Factions';

@@ -10,6 +10,7 @@ export const AUTHOR_NODE_OVERRIDES: Record<string, string> = {
 
 export const TITLE_OVERRIDES: Record<string, string> = {
   'Matter Examination (': 'Matter Examination (#005)',
+  'Prime//Omega Hub': 'ALPHA//OMEGA',
 };
 
 export const ALIAS_OVERRIDES: Record<string, string[]> = {};
@@ -21,8 +22,41 @@ export function resolveDisplayTitle(rawTitle: string): string {
 }
 
 export const FULL_MARKDOWN_OVERRIDES: Record<string, string> = {
-  Entities:
-    '## ENTITIES ARCHIVE\n\nIndexed personnel dossiers, anomalous subjects, and biological survey records collected by the Ouroboros Database.\n\n## Sub-Hubs\n\n[[Divergent & External Entities]]\n\n*Select a file below to inspect its contents.*',
+  Entities: [
+    '## ENTITIES ARCHIVE',
+    '',
+    'Indexed personnel dossiers, anomalous subjects, and biological survey records organized by timeline and regional origin.',
+    '',
+    '## ALPHA//OMEGA · Alpha:Daeya',
+    '',
+    '[[Heredia & City of Evolution Personnel]]',
+    '',
+    '[[Nation of Sügav & Terran Records]]',
+    '',
+    '[[Zailoe, Arbanell & Direstatr Personnel]]',
+    '',
+    '## Culzenia (Sanctogae)',
+    '',
+    '[[Culzenia & Culzveinia Personnel]]',
+    '',
+    '## Dominion of Pinzhao (2044)',
+    '',
+    '[[Dominion of Pinzhao Personnel]]',
+    '',
+    '## Times Fallen (2024)',
+    '',
+    '[[Times Fallen: Heredia Counterparts]]',
+    '',
+    '## Mythos',
+    '',
+    '[[Mythos Save 1 Entities]]',
+    '',
+    '## Extra-Cyclic & Inter-Cyclic',
+    '',
+    '[[Extra-Cyclic & Conceptual Entities]]',
+    '',
+    '*Select a timeline sub-hub above to inspect indexed personnel records.*',
+  ].join('\n'),
 };
 
 const FILE_DEFAULT_CAPTIONS: Record<string, string> = {
@@ -95,6 +129,10 @@ export function applyPreScrub(title: string, wikitext: string): string {
       /^[ \t]*===+\s*(?:''')?\[\[Studio Hub\]\](?:''')?\s*===+[ \t]*\n?/gim,
       ''
     );
+    out = out.replace(
+      /^[ \t]*===+\s*(?:''')?\[\[Prime\/\/Omega Hub\]\](?:''')?\s*===+[ \t]*\n?/gim,
+      ''
+    );
     if (!/\[\[Particulars\]\]/i.test(out)) {
       out = out.replace(
         /^([ \t]*===+\s*(?:''')?\[\[Systems\]\](?:''')?\s*===+[ \t]*)$/im,
@@ -104,11 +142,26 @@ export function applyPreScrub(title: string, wikitext: string): string {
     return out;
   }
 
+  if (title === 'Prime//Omega Hub' || title === 'ALPHA//OMEGA') {
+    const intro = [
+      'Master branch-origin sub-hub under [[Locations]] indexing the **ALPHA//OMEGA** divergence (`┠`-Class Branch Division), from which **Timeline Alpha** ([[Alpha:Daeya]]) is derived alongside its entangled counterpart **[[Eternal Cycle, Timeline Ω]]**.',
+      '',
+      '## Derived Timeline Sub-Hubs',
+      '',
+      '[[Alpha:Daeya]]',
+      '',
+    ].join('\n');
+    return `${intro}${out.trimStart()}`;
+  }
+
   if (title === 'Systems') {
     out = out.replace(
       /^[ \t]*==\s*Timeline Alpha,\s*Daeya:\s*==[ \t]*$/gim,
       '== [[Timeline Alpha, Daeya]] =='
     );
+    if (!/\[\[Symbol Key\]\]/i.test(out)) {
+      out = `${out.trimEnd()}\n\n## Extra-Cyclic & Inter-Cyclic\n\n[[Symbol Key]]`;
+    }
     return out;
   }
 
@@ -185,17 +238,65 @@ export function applyPreScrub(title: string, wikitext: string): string {
       /Link has been removed for being against website guidelines\./gi,
       '[EXTERNAL LINK REDACTED]'
     );
-    if (!/\[\[Alpha:Daeya\]\]/i.test(out)) {
-      out = `## Sub-Hubs\n\n[[Alpha:Daeya]]\n\n[[Extra-Cyclic Locations & Domains]]\n\n[[Mythos Save 1 & 2 — Sub-Layers]]\n\n${out}`;
-    }
-    return out;
+    // Remove duplicate raw XML == Nexi == / [[Nexus.021]] header block before prepending timeline taxonomy
+    out = out.replace(/^[ \t]*==\s*Nexi\s*==\s*\n+\s*\[\[Nexus\.021\]\]\s*\n*/gim, '');
+    const header = [
+      '## ALPHA//OMEGA',
+      '',
+      '[[ALPHA//OMEGA]]',
+      '',
+      '## Times Fallen (2024)',
+      '',
+      '[[Times Fallen: Heredia (2024)]]',
+      '',
+      '## Mythos',
+      '',
+      '[[Mythos Save 1 & 2 — Sub-Layers]]',
+      '',
+      '## Jyorvn',
+      '',
+      '[[Jyorvn — Archived Realm]]',
+      '',
+      '## Extra-Cyclic & Inter-Cyclic',
+      '',
+      '[[Extra-Cyclic Locations & Domains]]',
+      '',
+      '[[Nexus.021]]',
+      '',
+    ].join('\n');
+    return `${header}${out.trimStart()}`;
   }
 
   if (title === 'Factions') {
-    if (!/\[\[The Studio\]\]/i.test(out)) {
-      out = `${out.trimEnd()}\n\n## Sub-Hubs\n\n[[The Studio]]`;
-    }
-    return out;
+    return [
+      '## FACTIONS ARCHIVE',
+      '',
+      'Sovereign states, corporate conglomerates, scientific institutions, defense contractors, guilds, and extra-cyclic subsidiaries organized by timeline and regional origin.',
+      '',
+      '## ALPHA//OMEGA · Alpha:Daeya',
+      '',
+      '[[Heredia & City of Evolution Factions]]',
+      '',
+      '[[Outer Daeya & Subterranean Factions]]',
+      '',
+      '## Culzenia (Sanctogae)',
+      '',
+      '[[Sancgailum Corp. & Sanctogae Military]]',
+      '',
+      '## Dominion of Pinzhao (2044)',
+      '',
+      '[[DOMINION OF PINZHAO]]',
+      '',
+      '## Extraplanar',
+      '',
+      '[[The Silent Order]]',
+      '',
+      '## Extra-Cyclic & Inter-Cyclic',
+      '',
+      '[[The Studio]]',
+      '',
+      '*Select a timeline sub-hub or faction record above to inspect its dossier.*',
+    ].join('\n');
   }
 
   if (title === 'Timeline Alpha, Daeya') {

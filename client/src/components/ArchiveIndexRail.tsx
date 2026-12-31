@@ -3,7 +3,9 @@ import { useMediaHud } from '../context/MediaHudContext';
 import {
   getClearanceName,
   OUROBOROS_CATEGORIES,
+  TIMELINE_GROUP_ORDER,
   type CategoryFilter,
+  type DossierEntry,
 } from '../types/clearance';
 
 const CATEGORY_OPTIONS: CategoryFilter[] = ['ALL', ...OUROBOROS_CATEGORIES];
@@ -26,6 +28,16 @@ function searchMatchScore(title: string, id: string, qLower: string): number {
   return 3;
 }
 
+function timelineRank(group: string): number {
+  const idx = (TIMELINE_GROUP_ORDER as readonly string[]).indexOf(group);
+  return idx >= 0 ? idx : TIMELINE_GROUP_ORDER.length;
+}
+
+interface SubHubNode {
+  entry: DossierEntry;
+  depth: number;
+}
+
 export function ArchiveIndexRail() {
   const {
     entries,
@@ -37,12 +49,15 @@ export function ArchiveIndexRail() {
     setSearchQuery,
     categoryFilter,
     selectCategoryChip,
+    timelineFilter,
+    selectTimelineChip,
     subHubFilter,
     selectSubHubChip,
     railCollapsed,
     toggleRail,
   } = useMediaHud();
 
+  const byId = new Map(allEntries.map((e) => [e.id, e]));
   const subHubIdSet = new Set<string>(status?.subHubIds ?? []);
   for (const e of allEntries) {
     if (e.isHub && e.parentHubId && e.parentHubId !== 'Ouroboros Database') {
@@ -60,17 +75,79 @@ export function ArchiveIndexRail() {
         ) ?? null
       : null;
 
-  const subHubs = activeCategoryHub
-    ? allEntries.filter(
+  // Build cycle-guarded recursive descendant sub-hub tree preserving nesting depth
+  const subHubNodes: SubHubNode[] = [];
+  if (activeCategoryHub) {
+    const visited = new Set<string>([activeCategoryHub.id]);
+    const walk = (parentId: string, depth: number) => {
+      const children = allEntries.filter(
         (e) =>
           subHubIdSet.has(e.id) &&
-          e.parentHubId === activeCategoryHub.id &&
-          e.id !== activeCategoryHub.id
-      )
-    : [];
+          !e.locked &&
+          e.parentHubId === parentId &&
+          !visited.has(e.id)
+      );
+      children.sort((a, b) => {
+        const ga = a.timelineGroup ?? '';
+        const gb = b.timelineGroup ?? '';
+        const rDiff = timelineRank(ga) - timelineRank(gb);
+        if (rDiff !== 0) return rDiff;
+        if (ga !== gb) return ga.localeCompare(gb);
+        return a.title.localeCompare(b.title);
+      });
+      for (const child of children) {
+        visited.add(child.id);
+        subHubNodes.push({ entry: child, depth });
+        walk(child.id, depth + 1);
+      }
+    };
+    walk(activeCategoryHub.id, 0);
+  }
+
+  const resolveTimelineGroup = (entry: DossierEntry): string | null => {
+    if (entry.locked) return null;
+    if (entry.timelineGroup) return entry.timelineGroup;
+    let curr = entry.parentHubId;
+    const seen = new Set<string>([entry.id]);
+    while (curr && curr !== 'Ouroboros Database' && !seen.has(curr)) {
+      seen.add(curr);
+      const p = byId.get(curr);
+      if (!p) break;
+      if (p.timelineGroup) return p.timelineGroup;
+      curr = p.parentHubId;
+    }
+    return null;
+  };
+
+  // Ordered distinct timeline/location categories for the selected file type
+  const timelineGroups: string[] = [];
+  if (categoryFilter !== 'ALL') {
+    const seenGroups = new Set<string>();
+    for (const sh of subHubNodes) {
+      if (sh.entry.timelineGroup && !seenGroups.has(sh.entry.timelineGroup)) {
+        seenGroups.add(sh.entry.timelineGroup);
+        timelineGroups.push(sh.entry.timelineGroup);
+      }
+    }
+    for (const e of allEntries) {
+      if (e.category !== categoryFilter) continue;
+      if (e.id === 'Ouroboros Database' || e.title === 'OFFLINE') continue;
+      if (e.title.toLowerCase() === categoryFilter.toLowerCase()) continue;
+      if (subHubIdSet.has(e.id)) continue;
+      const g = resolveTimelineGroup(e);
+      if (g && !seenGroups.has(g)) {
+        seenGroups.add(g);
+        timelineGroups.push(g);
+      }
+    }
+    timelineGroups.sort((a, b) => timelineRank(a) - timelineRank(b) || a.localeCompare(b));
+  }
+
+  const visibleSubHubNodes = timelineFilter
+    ? subHubNodes.filter((n) => n.entry.timelineGroup === timelineFilter)
+    : subHubNodes;
 
   const matchesSubHub = (entryId: string, hubId: string): boolean => {
-    const byId = new Map(allEntries.map((e) => [e.id, e]));
     let curr: string | undefined = entryId;
     const seen = new Set<string>();
     while (curr && !seen.has(curr)) {
@@ -92,9 +169,11 @@ export function ArchiveIndexRail() {
   });
 
   const filteredEntries =
-    subHubFilter && subHubs.some((s) => s.id === subHubFilter)
+    subHubFilter && subHubNodes.some((n) => n.entry.id === subHubFilter)
       ? baseEntries.filter((e) => matchesSubHub(e.id, subHubFilter))
-      : baseEntries;
+      : timelineFilter && timelineGroups.includes(timelineFilter)
+        ? baseEntries.filter((e) => resolveTimelineGroup(e) === timelineFilter)
+        : baseEntries;
 
   const qLower = searchQuery.trim().toLowerCase();
   const visibleEntries = qLower
@@ -225,69 +304,125 @@ export function ArchiveIndexRail() {
           })}
         </div>
 
-        {subHubs.length > 0 && (
+        {(timelineGroups.length > 0 || visibleSubHubNodes.length > 0) && (
           <div
-            aria-label={`${categoryFilter} sub-hubs`}
             style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              gap: '4px',
+              maxHeight: '180px',
+              overflowY: 'auto',
               marginTop: '6px',
-              paddingLeft: '8px',
-              borderLeft: '1px solid var(--border-strong)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '5px',
             }}
           >
-            <span style={{ fontSize: '9px', color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
-              SUB-HUB:
-            </span>
-            <button
-              type="button"
-              aria-pressed={!subHubFilter}
-              data-active={!subHubFilter ? 'true' : 'false'}
-              onClick={() => selectSubHubChip(null)}
-              style={{
-                background: !subHubFilter ? 'var(--text-primary)' : 'var(--bg-root)',
-                color: !subHubFilter ? 'var(--bg-root)' : 'var(--text-secondary)',
-                border: !subHubFilter
-                  ? '1px solid var(--accent)'
-                  : '1px solid var(--border-subtle)',
-                padding: '1px 5px',
-                fontSize: '9px',
-                fontWeight: !subHubFilter ? 700 : 500,
-                cursor: 'pointer',
-              }}
-            >
-              All {categoryFilter}
-            </button>
-            {subHubs.map((sh) => {
-              const active = subHubFilter === sh.id;
-              return (
+            {timelineGroups.length > 0 && (
+              <div
+                aria-label={`${categoryFilter} timeline categories`}
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: '4px',
+                  paddingLeft: '8px',
+                  borderLeft: '1px solid var(--border-strong)',
+                }}
+              >
+                <span style={{ fontSize: '9px', color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
+                  TIMELINE / LOC:
+                </span>
                 <button
-                  key={sh.id}
                   type="button"
-                  aria-pressed={active}
-                  data-active={active ? 'true' : 'false'}
-                  onClick={() => {
-                    selectSubHubChip(sh.id);
-                    void openEntry(sh.id);
-                  }}
+                  aria-pressed={!timelineFilter && !subHubFilter}
+                  data-active={!timelineFilter && !subHubFilter ? 'true' : 'false'}
+                  onClick={() => selectTimelineChip(null)}
                   style={{
-                    background: active ? 'var(--text-primary)' : 'var(--bg-root)',
-                    color: active ? 'var(--bg-root)' : 'var(--text-secondary)',
-                    border: active
+                    background: !timelineFilter && !subHubFilter ? 'var(--text-primary)' : 'var(--bg-root)',
+                    color: !timelineFilter && !subHubFilter ? 'var(--bg-root)' : 'var(--text-secondary)',
+                    border: !timelineFilter && !subHubFilter
                       ? '1px solid var(--accent)'
                       : '1px solid var(--border-subtle)',
                     padding: '1px 5px',
                     fontSize: '9px',
-                    fontWeight: active ? 700 : 500,
+                    fontWeight: !timelineFilter && !subHubFilter ? 700 : 500,
                     cursor: 'pointer',
                   }}
                 >
-                  {sh.title}
+                  All {categoryFilter}
                 </button>
-              );
-            })}
+                {timelineGroups.map((grp) => {
+                  const active = timelineFilter === grp;
+                  return (
+                    <button
+                      key={grp}
+                      type="button"
+                      aria-pressed={active}
+                      data-active={active ? 'true' : 'false'}
+                      onClick={() => selectTimelineChip(grp)}
+                      style={{
+                        background: active ? 'var(--text-primary)' : 'var(--bg-root)',
+                        color: active ? 'var(--bg-root)' : 'var(--text-secondary)',
+                        border: active
+                          ? '1px solid var(--accent)'
+                          : '1px solid var(--border-subtle)',
+                        padding: '1px 5px',
+                        fontSize: '9px',
+                        fontWeight: active ? 700 : 500,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {grp}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {visibleSubHubNodes.length > 0 && (
+              <div
+                aria-label={`${categoryFilter} sub-hubs`}
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: '4px',
+                  marginLeft: timelineGroups.length > 0 ? '8px' : '0',
+                  paddingLeft: '8px',
+                  borderLeft: '1px solid var(--border-subtle)',
+                }}
+              >
+                <span style={{ fontSize: '9px', color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
+                  SUB-HUB:
+                </span>
+                {visibleSubHubNodes.map(({ entry: sh, depth }) => {
+                  const active = subHubFilter === sh.id;
+                  return (
+                    <button
+                      key={sh.id}
+                      type="button"
+                      aria-pressed={active}
+                      data-active={active ? 'true' : 'false'}
+                      onClick={() => {
+                        selectSubHubChip(sh.id, sh.timelineGroup ?? null);
+                        void openEntry(sh.id);
+                      }}
+                      style={{
+                        background: active ? 'var(--text-primary)' : 'var(--bg-root)',
+                        color: active ? 'var(--bg-root)' : 'var(--text-secondary)',
+                        border: active
+                          ? '1px solid var(--accent)'
+                          : '1px solid var(--border-subtle)',
+                        padding: '1px 5px',
+                        fontSize: '9px',
+                        fontWeight: active ? 700 : 500,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {depth > 0 ? `↳ ${sh.title}` : sh.title}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </div>

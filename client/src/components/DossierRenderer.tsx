@@ -203,8 +203,32 @@ export function DossierRenderer({
     return slug;
   };
 
-  const countDirectChildren = (hubId: string): number =>
-    allEntries.filter((e) => e.parentHubId === hubId && e.id !== hubId).length;
+  const countDescendantFiles = (hubId: string): number => {
+    const childrenByParent = new Map<string, DossierEntry[]>();
+    for (const e of allEntries) {
+      if (!e.parentHubId || e.id === e.parentHubId) continue;
+      let list = childrenByParent.get(e.parentHubId);
+      if (!list) {
+        list = [];
+        childrenByParent.set(e.parentHubId, list);
+      }
+      list.push(e);
+    }
+    const visited = new Set<string>([hubId]);
+    const queue = [...(childrenByParent.get(hubId) ?? [])];
+    let count = 0;
+    while (queue.length > 0) {
+      const curr = queue.shift()!;
+      if (visited.has(curr.id)) continue;
+      visited.add(curr.id);
+      if (!isSubHubEntry(curr)) {
+        count += 1;
+      }
+      const next = childrenByParent.get(curr.id);
+      if (next) queue.push(...next);
+    }
+    return count;
+  };
 
   const isSubHubEntry = (e: DossierEntry | null | undefined): boolean =>
     Boolean(
@@ -245,7 +269,7 @@ export function DossierRenderer({
     const hubCount =
       isOfflineHubList && isHubLink ? countCategoryFiles(resolved?.title ?? display) : null;
     const subHubLink = isSubHubEntry(resolved);
-    const subHubCount = resolved && subHubLink ? countDirectChildren(resolved.id) : 0;
+    const subHubCount = resolved && subHubLink ? countDescendantFiles(resolved.id) : 0;
 
     if (!resolved) {
       return (
@@ -795,10 +819,6 @@ export function DossierRenderer({
         )
       : [];
 
-  const childSubHubIds = new Set(
-    allEntries.filter((e) => e.isHub && e.parentHubId === entry.id).map((e) => e.id)
-  );
-
   const hubEntries =
     HUB_SET.has(entry.title)
       ? allEntries.filter(
@@ -810,7 +830,7 @@ export function DossierRenderer({
             !isSubHubEntry(e) &&
             !e.isHub &&
             !inlineLinkedIds.has(e.id) &&
-            !(e.parentHubId && childSubHubIds.has(e.parentHubId))
+            !(e.parentHubId && subHubIdSet.has(e.parentHubId))
         )
       : entry.isHub && !isOffline
         ? allEntries.filter(
