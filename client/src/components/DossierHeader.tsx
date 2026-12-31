@@ -254,7 +254,7 @@ export function DossierHeader({
                     className="hud-btn hud-btn--active"
                   >
                     <Headphones size={12} />
-                    <span>AUDIO ARCHIVE ({audioTracks.length})</span>
+                    <span>AUDIO ({audioTracks.length})</span>
                   </button>
                 );
               }

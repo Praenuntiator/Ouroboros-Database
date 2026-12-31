@@ -22,7 +22,7 @@ export function DossierToc({ sections, onSelectSection }: DossierTocProps) {
       >
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
           <List size={12} />
-          <span>DOCUMENT SECTIONS ({sections.length})</span>
+          <span>SECTIONS ({sections.length})</span>
         </span>
         {expanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
       </button>

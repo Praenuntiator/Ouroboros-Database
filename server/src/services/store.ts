@@ -13,7 +13,7 @@ import {
 import { parseMirahezeXml } from '../parsers/mirahezeParser.js';
 import { buildSymbolKeyEntry, enrichWikiEntryNotation } from './notation.js';
 
-export const PARSER_VERSION = 'obdt-v12';
+export const PARSER_VERSION = 'obdt-v13';
 
 function isSubHubEntry(entry: DossierEntry): boolean {
   return Boolean(
@@ -413,7 +413,7 @@ export class DossierStore {
       originOrganization: 'Ouroboros Database',
       timeline: opts.timelineGroup,
       bodyMarkdown: [
-        `## ${opts.heading}`,
+        '## INDEX',
         '',
         ...opts.childLinks.flatMap((link) => [`[[${link}]]`, '']),
       ]
@@ -544,9 +544,7 @@ export class DossierStore {
         originOrganization: 'Ouroboros Database',
         timeline: 'Timeline Alpha, Daeya',
         bodyMarkdown: [
-          '## ALPHA:DAEYA',
-          '',
-          '### Heredia Sector',
+          '## Heredia',
           '',
           '[[Heredia Region — Timeline Alpha, Daeya]]',
           '',
@@ -566,7 +564,7 @@ export class DossierStore {
           '',
           '[[Heredia Underground]]',
           '',
-          '### Zailoe Sector',
+          '## Zailoe',
           '',
           '[[Zailoe Region]]',
           '',
@@ -578,7 +576,7 @@ export class DossierStore {
           '',
           '[[Zailoe Undesignated Territory]]',
           '',
-          '### Arbanell Sector',
+          '## Arbanell',
           '',
           '[[Arbanell]]',
           '',
@@ -590,7 +588,7 @@ export class DossierStore {
           '',
           "[[Sa'ioll District]]",
           '',
-          '### Direstatr, Abandoned Archipelago & Qxituan',
+          '## Direstatr & Archipelago',
           '',
           '[[Direstatr & Abandoned Archipelago]]',
           '',
@@ -602,7 +600,7 @@ export class DossierStore {
           '',
           '[[Qxituan Mountains]]',
           '',
-          '### Independent Urban Zones',
+          '## Independent Zones',
           '',
           '[[Stecht Sekair — The Deluged City]]',
           '',

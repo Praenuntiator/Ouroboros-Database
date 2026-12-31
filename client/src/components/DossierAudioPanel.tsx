@@ -71,7 +71,7 @@ export function DossierAudioPanel({
       <h2 className="term-section-box">
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
           <Headphones size={12} />
-          <span>ATTACHED AUDIO ARCHIVE</span>
+          <span>AUDIO</span>
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
           {tracks.length > 1 && (

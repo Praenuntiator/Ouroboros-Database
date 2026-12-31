@@ -140,7 +140,7 @@ export function applyPreScrub(title: string, wikitext: string): string {
     const intro = [
       'Derived from **ALPHA//OMEGA**: [[Alpha:Daeya]] · [[Eternal Cycle, Timeline Ω]].',
       '',
-      '## Derived Timeline Sub-Hubs',
+      '## Sub-Hubs',
       '',
       '[[Alpha:Daeya]]',
       '',

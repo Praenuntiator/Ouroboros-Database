@@ -856,7 +856,7 @@ export function DossierRenderer({
       {incidents.length > 0 && (
         <section style={{ marginTop: '20px' }} aria-label="Logged incidents">
           <h2 className="term-section-box">
-            <span>LOGGED INCIDENTS</span>
+            <span>INCIDENTS</span>
             <span className="term-badge">{incidents.length}</span>
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -906,7 +906,7 @@ export function DossierRenderer({
       {childSubHubs.length > 0 && (
         <section style={{ marginTop: '18px' }} aria-label={`${entry.title} sub-hubs`}>
           <h2 className="term-section-box">
-            <span>SUB-HUBS — {entry.title}</span>
+            <span>SUB-HUBS</span>
             <span className="term-badge">{childSubHubs.length} {childSubHubs.length === 1 ? 'SUB-HUB' : 'SUB-HUBS'}</span>
           </h2>
           <div>
@@ -918,11 +918,7 @@ export function DossierRenderer({
       {hubEntries.length > 0 && (
         <section style={{ marginTop: '18px' }} aria-label={`${entry.title} indexed files`}>
           <h2 className="term-section-box">
-            <span>
-              {inlineLinkedIds.size > 0
-                ? `ADDITIONAL FILES — ${entry.title}`
-                : `INDEXED FILES — ${entry.title}`}
-            </span>
+            <span>FILES</span>
             <span className="term-badge">{hubEntries.length} {hubEntries.length === 1 ? 'FILE' : 'FILES'}</span>
           </h2>
           <div>
@@ -934,7 +930,7 @@ export function DossierRenderer({
       {extraImages.length > 0 && (
         <section style={{ marginTop: '18px' }} aria-label="Attached optical plates">
           <h2 className="term-section-box">
-            <span>ATTACHED OPTICAL PLATES</span>
+            <span>IMAGES</span>
             <span className="term-badge">{extraImages.length}</span>
           </h2>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
