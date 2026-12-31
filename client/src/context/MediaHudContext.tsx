@@ -217,6 +217,7 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
   const entryAbortRef = useRef<AbortController | null>(null);
   const entrySeqRef = useRef(0);
   const prevSearchRef = useRef('');
+  const syncedAudioVideoIdRef = useRef<string | null>(null);
 
   const appendLine = useCallback((kind: TerminalLine['kind'], text: string) => {
     setTerminalLines((prev) => [
@@ -588,12 +589,21 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
 
   const mountVideo = useCallback(
     (media: MediaAttachment | null) => {
-      setActiveVideo(media);
       if (media) {
+        if (syncedAudioVideoIdRef.current && media.id !== syncedAudioVideoIdRef.current) {
+          syncedAudioVideoIdRef.current = null;
+        }
+        setActiveVideo(media);
         // Automatically expand optical viewport when a video carrier is mounted
         setVideoCollapsed(false);
         appendLine('out', `OPTICAL FEED MOUNTED → ${media.title}`);
         playUiTone(720, 30);
+      } else {
+        setActiveVideo(null);
+        if (syncedAudioVideoIdRef.current) {
+          syncedAudioVideoIdRef.current = null;
+          setActiveAudioIndex(-1);
+        }
       }
     },
     [appendLine, playUiTone]
@@ -601,6 +611,7 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
 
   const queueAudio = useCallback(
     (media: MediaAttachment, playNow = true) => {
+      const isYt = parseOpticalSource(media.url)?.kind === 'youtube';
       setAudioQueue((prev) => {
         const existingIdx = prev.findIndex((m) => m.id === media.id);
         if (existingIdx >= 0) {
@@ -611,7 +622,18 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         if (playNow) setActiveAudioIndex(next.length - 1);
         return next;
       });
-      appendLine('out', `AUDIO FEED QUEUED → ${media.title}`);
+      if (playNow && isYt) {
+        syncedAudioVideoIdRef.current = media.id;
+        setActiveVideo({
+          ...media,
+          type: 'video',
+          mimeType: 'video/x-youtube',
+        });
+        setVideoCollapsed(false);
+        appendLine('out', `YOUTUBE FEED MOUNTED IN OPTICAL SIDEBAR → ${media.title}`);
+      } else {
+        appendLine('out', `AUDIO FEED QUEUED → ${media.title}`);
+      }
       playUiTone(540, 30);
     },
     [appendLine, playUiTone]
@@ -619,12 +641,22 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
 
   const stopAudio = useCallback(() => {
     setActiveAudioIndex(-1);
+    if (syncedAudioVideoIdRef.current) {
+      const syncedId = syncedAudioVideoIdRef.current;
+      syncedAudioVideoIdRef.current = null;
+      setActiveVideo((curr) => (curr?.id === syncedId ? null : curr));
+    }
     appendLine('out', 'AUDIO DECK HALTED.');
   }, [appendLine]);
 
   const clearAudioQueue = useCallback(() => {
     setActiveAudioIndex(-1);
     setAudioQueue([]);
+    if (syncedAudioVideoIdRef.current) {
+      const syncedId = syncedAudioVideoIdRef.current;
+      syncedAudioVideoIdRef.current = null;
+      setActiveVideo((curr) => (curr?.id === syncedId ? null : curr));
+    }
     appendLine('out', 'AUDIO QUEUE CLEARED.');
   }, [appendLine]);
 
@@ -921,6 +953,35 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
   );
 
   const activeAudio = activeAudioIndex >= 0 ? audioQueue[activeAudioIndex] ?? null : null;
+
+  // Keep Optical Feed sidebar synchronized whenever the active queue track changes
+  useEffect(() => {
+    if (!activeAudio) {
+      if (syncedAudioVideoIdRef.current) {
+        const syncedId = syncedAudioVideoIdRef.current;
+        syncedAudioVideoIdRef.current = null;
+        setActiveVideo((curr) => (curr?.id === syncedId ? null : curr));
+      }
+      return;
+    }
+
+    if (parseOpticalSource(activeAudio.url)?.kind === 'youtube') {
+      syncedAudioVideoIdRef.current = activeAudio.id;
+      setActiveVideo({
+        ...activeAudio,
+        type: 'video',
+        mimeType: 'video/x-youtube',
+      });
+      setVideoCollapsed(false);
+      return;
+    }
+
+    if (syncedAudioVideoIdRef.current) {
+      const syncedId = syncedAudioVideoIdRef.current;
+      syncedAudioVideoIdRef.current = null;
+      setActiveVideo((curr) => (curr?.id === syncedId ? null : curr));
+    }
+  }, [activeAudio]);
 
   return (
     <MediaHudContext.Provider

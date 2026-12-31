@@ -30,6 +30,8 @@ export function AudioDeck() {
     queueAudio,
     stopAudio,
     clearAudioQueue,
+    videoCollapsed,
+    setVideoCollapsed,
   } = useMediaHud();
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -54,19 +56,10 @@ export function AudioDeck() {
     () => (activeAudio ? parseAudioSource(activeAudio.url) : null),
     [activeAudio]
   );
-  const isEmbed = parsedSource?.kind === 'youtube' || parsedSource?.kind === 'soundcloud';
+  const isSoundCloudEmbed = parsedSource?.kind === 'soundcloud';
+  const isYouTubeInOptical = parsedSource?.kind === 'youtube';
   const embedDockHeight =
-    parsedSource?.kind === 'youtube'
-      ? 208
-      : parsedSource?.kind === 'soundcloud' && parsedSource.isPlaylist
-        ? 260
-        : 152;
-
-  const sendYouTubeCmd = (func: string, args: unknown[] = []) => {
-    const win = iframeRef.current?.contentWindow;
-    if (!win) return;
-    win.postMessage(JSON.stringify({ event: 'command', func, args }), 'https://www.youtube-nocookie.com');
-  };
+    parsedSource?.kind === 'soundcloud' && parsedSource.isPlaylist ? 260 : 152;
 
   const sendSoundCloudCmd = (method: string, value?: unknown) => {
     const win = iframeRef.current?.contentWindow;
@@ -76,7 +69,7 @@ export function AudioDeck() {
     win.postMessage(JSON.stringify(payload), 'https://w.soundcloud.com');
   };
 
-  // Switch between direct <audio> and iframe embeds cleanly
+  // Switch between direct <audio>, SoundCloud dock, and YouTube-in-Optical-Feed cleanly
   useEffect(() => {
     const el = audioRef.current;
     setCurrentTime(0);
@@ -95,10 +88,13 @@ export function AudioDeck() {
       el.play()
         .then(() => setPlaying(true))
         .catch(() => setPlaying(false));
-    } else {
-      // Pause native audio element when switching to YouTube/SoundCloud embed
+    } else if (parsedSource.kind === 'soundcloud') {
       el?.pause();
       setEmbedExpanded(true);
+      setPlaying(true);
+    } else {
+      // YouTube visual embed is mounted inside the expandable Optical Feed sidebar
+      el?.pause();
       setPlaying(true);
     }
   }, [activeAudio, parsedSource]);
@@ -108,19 +104,17 @@ export function AudioDeck() {
     if (parsedSource?.kind === 'direct' && audioRef.current) {
       audioRef.current.volume = volume;
       audioRef.current.muted = muted;
-    } else if (parsedSource?.kind === 'youtube') {
-      sendYouTubeCmd(muted ? 'mute' : 'unMute');
-      sendYouTubeCmd('setVolume', [Math.round((muted ? 0 : volume) * 100)]);
     } else if (parsedSource?.kind === 'soundcloud') {
       sendSoundCloudCmd('setVolume', Math.round((muted ? 0 : volume) * 100));
     }
   }, [volume, muted, parsedSource]);
 
-  // Listen for official postMessage state updates from YouTube / SoundCloud embeds
+  // Listen for official postMessage state updates from SoundCloud embeds
   useEffect(() => {
-    if (!isEmbed || !parsedSource) return;
+    if (!isSoundCloudEmbed || !parsedSource) return;
 
     const onMessage = (event: MessageEvent) => {
+      if (event.origin !== 'https://w.soundcloud.com') return;
       let data: unknown = event.data;
       if (typeof data === 'string') {
         try {
@@ -132,74 +126,41 @@ export function AudioDeck() {
       if (!data || typeof data !== 'object') return;
       const msg = data as Record<string, unknown>;
 
-      if (parsedSource.kind === 'youtube' && event.origin === 'https://www.youtube-nocookie.com') {
-        if (msg.event === 'onReady') {
-          sendYouTubeCmd(muted ? 'mute' : 'unMute');
-          sendYouTubeCmd('setVolume', [Math.round((muted ? 0 : volume) * 100)]);
-          return;
-        }
-        if (msg.event === 'infoDelivery' && msg.info && typeof msg.info === 'object') {
-          const info = msg.info as Record<string, unknown>;
-          if (typeof info.currentTime === 'number' && Number.isFinite(info.currentTime)) {
-            setCurrentTime(info.currentTime);
-          }
-          if (typeof info.duration === 'number' && Number.isFinite(info.duration) && info.duration > 0) {
-            setDuration(info.duration);
-          }
-          if (typeof info.playerState === 'number') {
-            if (info.playerState === 1) setPlaying(true);
-            else if (info.playerState === 2) setPlaying(false);
-            else if (info.playerState === 0) {
-              if (loop) {
-                sendYouTubeCmd('seekTo', [0, true]);
-                sendYouTubeCmd('playVideo');
-              } else if (activeAudioIndex >= 0 && activeAudioIndex < audioQueue.length - 1) {
-                setActiveAudioIndex(activeAudioIndex + 1);
-              } else {
-                setPlaying(false);
-              }
-            }
-          }
-        }
+      if (msg.method === 'ready') {
+        sendSoundCloudCmd('addEventListener', 'play');
+        sendSoundCloudCmd('addEventListener', 'pause');
+        sendSoundCloudCmd('addEventListener', 'finish');
+        sendSoundCloudCmd('addEventListener', 'playProgress');
+        sendSoundCloudCmd('setVolume', Math.round((muted ? 0 : volume) * 100));
+        sendSoundCloudCmd('getDuration');
+        return;
       }
-
-      if (parsedSource.kind === 'soundcloud' && event.origin === 'https://w.soundcloud.com') {
-        if (msg.method === 'ready') {
-          sendSoundCloudCmd('addEventListener', 'play');
-          sendSoundCloudCmd('addEventListener', 'pause');
-          sendSoundCloudCmd('addEventListener', 'finish');
-          sendSoundCloudCmd('addEventListener', 'playProgress');
-          sendSoundCloudCmd('setVolume', Math.round((muted ? 0 : volume) * 100));
-          sendSoundCloudCmd('getDuration');
-          return;
+      if (msg.method === 'play') setPlaying(true);
+      else if (msg.method === 'pause') setPlaying(false);
+      else if (msg.method === 'finish') {
+        if (loop) {
+          sendSoundCloudCmd('seekTo', 0);
+          sendSoundCloudCmd('play');
+        } else if (activeAudioIndex >= 0 && activeAudioIndex < audioQueue.length - 1) {
+          setActiveAudioIndex(activeAudioIndex + 1);
+        } else {
+          setPlaying(false);
         }
-        if (msg.method === 'play') setPlaying(true);
-        else if (msg.method === 'pause') setPlaying(false);
-        else if (msg.method === 'finish') {
-          if (loop) {
-            sendSoundCloudCmd('seekTo', 0);
-            sendSoundCloudCmd('play');
-          } else if (activeAudioIndex >= 0 && activeAudioIndex < audioQueue.length - 1) {
-            setActiveAudioIndex(activeAudioIndex + 1);
-          } else {
-            setPlaying(false);
-          }
-        } else if (msg.method === 'getDuration' && typeof msg.value === 'number' && msg.value > 0) {
-          setDuration(msg.value / 1000);
-        } else if (msg.method === 'playProgress' && msg.value && typeof msg.value === 'object') {
-          const val = msg.value as Record<string, unknown>;
-          if (typeof val.currentPosition === 'number') {
-            setCurrentTime(val.currentPosition / 1000);
-          }
+      } else if (msg.method === 'getDuration' && typeof msg.value === 'number' && msg.value > 0) {
+        setDuration(msg.value / 1000);
+      } else if (msg.method === 'playProgress' && msg.value && typeof msg.value === 'object') {
+        const val = msg.value as Record<string, unknown>;
+        if (typeof val.currentPosition === 'number') {
+          setCurrentTime(val.currentPosition / 1000);
         }
       }
     };
 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [isEmbed, parsedSource, loop, muted, volume, activeAudioIndex, audioQueue.length, setActiveAudioIndex]);
+  }, [isSoundCloudEmbed, parsedSource, loop, muted, volume, activeAudioIndex, audioQueue.length, setActiveAudioIndex]);
 
-  // Monochrome canvas spectrum visualizer (live FFT for direct files; subtle pulse for cross-origin embeds)
+  // Monochrome canvas spectrum visualizer (live FFT for direct files; subtle pulse for streams)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -213,7 +174,7 @@ export function AudioDeck() {
       ctx2d.fillStyle = '#070708';
       ctx2d.fillRect(0, 0, canvas.width, canvas.height);
 
-      if (!isEmbed && analyserRef.current && playing && !muted) {
+      if (!isSoundCloudEmbed && !isYouTubeInOptical && analyserRef.current && playing && !muted) {
         analyserRef.current.getByteFrequencyData(data);
       } else {
         for (let i = 0; i < data.length; i++) {
@@ -238,11 +199,11 @@ export function AudioDeck() {
     };
     draw();
     return () => cancelAnimationFrame(raf);
-  }, [playing, muted, isEmbed]);
+  }, [playing, muted, isSoundCloudEmbed, isYouTubeInOptical]);
 
   const ensureAnalyser = () => {
     const el = audioRef.current;
-    if (!el || analyserRef.current || isEmbed) return;
+    if (!el || analyserRef.current || isSoundCloudEmbed || isYouTubeInOptical) return;
     try {
       const AudioCtx =
         window.AudioContext ||
@@ -264,13 +225,7 @@ export function AudioDeck() {
     if (!activeAudio || !parsedSource) return;
 
     if (parsedSource.kind === 'youtube') {
-      if (playing) {
-        sendYouTubeCmd('pauseVideo');
-        setPlaying(false);
-      } else {
-        sendYouTubeCmd('playVideo');
-        setPlaying(true);
-      }
+      setVideoCollapsed(false);
       return;
     }
 
@@ -301,11 +256,9 @@ export function AudioDeck() {
 
   const handleSeek = (val: number) => {
     if (!Number.isFinite(val) || !parsedSource) return;
-    if (parsedSource.kind === 'youtube') {
-      sendYouTubeCmd('seekTo', [val, true]);
-    } else if (parsedSource.kind === 'soundcloud') {
+    if (parsedSource.kind === 'soundcloud') {
       sendSoundCloudCmd('seekTo', Math.round(val * 1000));
-    } else if (audioRef.current) {
+    } else if (parsedSource.kind === 'direct' && audioRef.current) {
       audioRef.current.currentTime = val;
     }
     setCurrentTime(val);
@@ -377,8 +330,8 @@ export function AudioDeck() {
         onPause={() => setPlaying(false)}
       />
 
-      {/* Official YouTube / SoundCloud Embed Carrier (grayscale, collapsible) */}
-      {isEmbed && parsedSource && activeAudio && (
+      {/* Official SoundCloud Audio-Only Embed Carrier (YouTube lives inside Optical Feed sidebar) */}
+      {isSoundCloudEmbed && parsedSource && activeAudio && (
         <div
           className="audio-embed-dock"
           role="region"
@@ -389,7 +342,7 @@ export function AudioDeck() {
         >
           <div className="audio-embed-header">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
-              <span className="term-badge">{parsedSource.kind === 'youtube' ? 'YOUTUBE' : 'SOUNDCLOUD'}</span>
+              <span className="term-badge">SOUNDCLOUD</span>
               <span
                 style={{
                   overflow: 'hidden',
@@ -458,14 +411,7 @@ export function AudioDeck() {
                 background: '#070708',
               }}
               onLoad={() => {
-                if (parsedSource.kind === 'youtube') {
-                  iframeRef.current?.contentWindow?.postMessage(
-                    JSON.stringify({ event: 'listening', id: activeAudio.id }),
-                    'https://www.youtube-nocookie.com'
-                  );
-                } else {
-                  sendSoundCloudCmd('addEventListener', 'ready');
-                }
+                sendSoundCloudCmd('addEventListener', 'ready');
               }}
             />
           </div>
@@ -488,11 +434,25 @@ export function AudioDeck() {
           </div>
           <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
             {activeAudio
-              ? `${formatTimeSec(safeCurrent)} / ${duration > 0 ? formatTimeSec(duration) : isEmbed ? 'STREAM' : '00:00'}`
+              ? isYouTubeInOptical
+                ? 'IN OPTICAL FEED'
+                : `${formatTimeSec(safeCurrent)} / ${duration > 0 ? formatTimeSec(duration) : isSoundCloudEmbed ? 'STREAM' : '00:00'}`
               : 'QUEUE EMPTY'}
           </div>
         </div>
       </div>
+
+      {isYouTubeInOptical && videoCollapsed && (
+        <button
+          type="button"
+          className="hud-btn hud-btn--active"
+          onClick={() => setVideoCollapsed(false)}
+          style={{ padding: '3px 7px', fontSize: '9px', flexShrink: 0 }}
+          title="Expand Optical Feed sidebar to view YouTube player"
+        >
+          <span>OPEN OPTICAL</span>
+        </button>
+      )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
         <button
@@ -507,13 +467,13 @@ export function AudioDeck() {
         </button>
         <button
           type="button"
-          disabled={!activeAudio}
+          disabled={!activeAudio || isYouTubeInOptical}
           onClick={togglePlay}
           className="hud-icon-btn"
-          aria-label={playing ? 'Pause audio' : 'Play audio'}
-          title={playing ? 'Pause audio' : 'Play audio'}
+          aria-label={isYouTubeInOptical ? 'Controlled in Optical Feed' : playing ? 'Pause audio' : 'Play audio'}
+          title={isYouTubeInOptical ? 'Playback controlled inside Optical Feed sidebar' : playing ? 'Pause audio' : 'Play audio'}
         >
-          {playing ? <Pause size={12} /> : <Play size={12} />}
+          {playing && !isYouTubeInOptical ? <Pause size={12} /> : <Play size={12} />}
         </button>
         <button
           type="button"
@@ -553,9 +513,9 @@ export function AudioDeck() {
         max={safeDuration}
         step={0.1}
         value={Math.min(safeCurrent, safeDuration)}
-        disabled={!activeAudio || duration <= 0}
+        disabled={!activeAudio || isYouTubeInOptical || duration <= 0}
         onChange={(e) => handleSeek(Number(e.target.value))}
-        style={{ flex: 1, minWidth: '80px', accentColor: '#c2c2ca', cursor: activeAudio && duration > 0 ? 'pointer' : 'default' }}
+        style={{ flex: 1, minWidth: '80px', accentColor: '#c2c2ca', cursor: activeAudio && !isYouTubeInOptical && duration > 0 ? 'pointer' : 'default' }}
       />
 
       <canvas
@@ -577,6 +537,7 @@ export function AudioDeck() {
           aria-label="Toggle mute"
           title={muted ? 'Unmute audio' : 'Mute audio'}
           aria-pressed={muted}
+          disabled={isYouTubeInOptical}
         >
           {muted ? <VolumeX size={12} /> : <Volume2 size={12} />}
         </button>
@@ -587,12 +548,13 @@ export function AudioDeck() {
           max={1}
           step={0.05}
           value={muted ? 0 : volume}
+          disabled={isYouTubeInOptical}
           onChange={(e) => {
             const val = Number(e.target.value);
             setVolume(val);
             if (val > 0 && muted) setMuted(false);
           }}
-          style={{ width: '58px', accentColor: '#c2c2ca', cursor: 'pointer' }}
+          style={{ width: '58px', accentColor: '#c2c2ca', cursor: isYouTubeInOptical ? 'default' : 'pointer' }}
         />
       </div>
 
@@ -614,7 +576,7 @@ export function AudioDeck() {
           className="audio-queue-drawer"
           role="region"
           aria-label="Audio queue drawer"
-          style={isEmbed && embedExpanded ? { bottom: `${embedDockHeight + 66}px` } : undefined}
+          style={isSoundCloudEmbed && embedExpanded ? { bottom: `${embedDockHeight + 66}px` } : undefined}
         >
           <div
             style={{
