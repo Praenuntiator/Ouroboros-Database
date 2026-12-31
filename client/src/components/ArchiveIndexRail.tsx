@@ -184,8 +184,9 @@ export function ArchiveIndexRail() {
             const selected = activeEntry?.id === entry.id;
             const hasVideo = entry.media.some((m) => m.type === 'video');
             const hasAudio = entry.media.some((m) => m.type === 'audio');
+            const clearanceName = getClearanceName(entry.clearance).toUpperCase();
             const snippet = entry.locked
-              ? `[CLEARANCE RESTRICTED — L${entry.clearance} REQUIRED]`
+              ? `[CLEARANCE RESTRICTED — ${clearanceName} REQUIRED]`
               : cleanSnippet(entry.summary || '');
 
             return (
@@ -219,17 +220,19 @@ export function ArchiveIndexRail() {
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: '4px',
+                      gap: '3px',
                       flexShrink: 0,
-                      fontSize: '9px',
+                      fontSize: '8px',
                       color: 'var(--text-secondary)',
                       border: '1px solid var(--border-subtle)',
-                      padding: '0 4px',
+                      padding: '1px 4px',
+                      letterSpacing: '0.03em',
+                      whiteSpace: 'nowrap',
                     }}
                     title={`Clearance: ${getClearanceName(entry.clearance)}`}
                   >
                     {entry.locked && <Lock size={9} />}
-                    <span>L{entry.clearance}</span>
+                    <span>{clearanceName}</span>
                   </span>
                 </div>
 

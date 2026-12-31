@@ -1,8 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ChevronDown,
-  ChevronUp,
-  ExternalLink,
   Headphones,
   ListMusic,
   Pause,
@@ -35,7 +32,6 @@ export function AudioDeck() {
   } = useMediaHud();
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
@@ -47,7 +43,6 @@ export function AudioDeck() {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [queueOpen, setQueueOpen] = useState(false);
-  const [embedExpanded, setEmbedExpanded] = useState(true);
   const [streamInput, setStreamInput] = useState('');
   const [streamTitleInput, setStreamTitleInput] = useState('');
   const [streamError, setStreamError] = useState<string | null>(null);
@@ -56,20 +51,10 @@ export function AudioDeck() {
     () => (activeAudio ? parseAudioSource(activeAudio.url) : null),
     [activeAudio]
   );
-  const isSoundCloudEmbed = parsedSource?.kind === 'soundcloud';
-  const isYouTubeInOptical = parsedSource?.kind === 'youtube';
-  const embedDockHeight =
-    parsedSource?.kind === 'soundcloud' && parsedSource.isPlaylist ? 260 : 152;
+  // Both YouTube and SoundCloud embeds are mounted inside the expandable Optical Feed sidebar
+  const isInOpticalFeed =
+    parsedSource?.kind === 'youtube' || parsedSource?.kind === 'soundcloud';
 
-  const sendSoundCloudCmd = (method: string, value?: unknown) => {
-    const win = iframeRef.current?.contentWindow;
-    if (!win) return;
-    const payload: Record<string, unknown> = { method };
-    if (value !== undefined) payload.value = value;
-    win.postMessage(JSON.stringify(payload), 'https://w.soundcloud.com');
-  };
-
-  // Switch between direct <audio>, SoundCloud dock, and YouTube-in-Optical-Feed cleanly
   useEffect(() => {
     const el = audioRef.current;
     setCurrentTime(0);
@@ -88,79 +73,20 @@ export function AudioDeck() {
       el.play()
         .then(() => setPlaying(true))
         .catch(() => setPlaying(false));
-    } else if (parsedSource.kind === 'soundcloud') {
-      el?.pause();
-      setEmbedExpanded(true);
-      setPlaying(true);
     } else {
-      // YouTube visual embed is mounted inside the expandable Optical Feed sidebar
       el?.pause();
       setPlaying(true);
     }
   }, [activeAudio, parsedSource]);
 
-  // Sync volume & mute to active driver
   useEffect(() => {
     if (parsedSource?.kind === 'direct' && audioRef.current) {
       audioRef.current.volume = volume;
       audioRef.current.muted = muted;
-    } else if (parsedSource?.kind === 'soundcloud') {
-      sendSoundCloudCmd('setVolume', Math.round((muted ? 0 : volume) * 100));
     }
   }, [volume, muted, parsedSource]);
 
-  // Listen for official postMessage state updates from SoundCloud embeds
-  useEffect(() => {
-    if (!isSoundCloudEmbed || !parsedSource) return;
-
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== 'https://w.soundcloud.com') return;
-      let data: unknown = event.data;
-      if (typeof data === 'string') {
-        try {
-          data = JSON.parse(data);
-        } catch {
-          return;
-        }
-      }
-      if (!data || typeof data !== 'object') return;
-      const msg = data as Record<string, unknown>;
-
-      if (msg.method === 'ready') {
-        sendSoundCloudCmd('addEventListener', 'play');
-        sendSoundCloudCmd('addEventListener', 'pause');
-        sendSoundCloudCmd('addEventListener', 'finish');
-        sendSoundCloudCmd('addEventListener', 'playProgress');
-        sendSoundCloudCmd('setVolume', Math.round((muted ? 0 : volume) * 100));
-        sendSoundCloudCmd('getDuration');
-        return;
-      }
-      if (msg.method === 'play') setPlaying(true);
-      else if (msg.method === 'pause') setPlaying(false);
-      else if (msg.method === 'finish') {
-        if (loop) {
-          sendSoundCloudCmd('seekTo', 0);
-          sendSoundCloudCmd('play');
-        } else if (activeAudioIndex >= 0 && activeAudioIndex < audioQueue.length - 1) {
-          setActiveAudioIndex(activeAudioIndex + 1);
-        } else {
-          setPlaying(false);
-        }
-      } else if (msg.method === 'getDuration' && typeof msg.value === 'number' && msg.value > 0) {
-        setDuration(msg.value / 1000);
-      } else if (msg.method === 'playProgress' && msg.value && typeof msg.value === 'object') {
-        const val = msg.value as Record<string, unknown>;
-        if (typeof val.currentPosition === 'number') {
-          setCurrentTime(val.currentPosition / 1000);
-        }
-      }
-    };
-
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [isSoundCloudEmbed, parsedSource, loop, muted, volume, activeAudioIndex, audioQueue.length, setActiveAudioIndex]);
-
-  // Monochrome canvas spectrum visualizer (live FFT for direct files; subtle pulse for streams)
+  // Monochrome canvas spectrum visualizer (live FFT for direct files; subtle pulse for Optical Feed streams)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -174,7 +100,7 @@ export function AudioDeck() {
       ctx2d.fillStyle = '#070708';
       ctx2d.fillRect(0, 0, canvas.width, canvas.height);
 
-      if (!isSoundCloudEmbed && !isYouTubeInOptical && analyserRef.current && playing && !muted) {
+      if (!isInOpticalFeed && analyserRef.current && playing && !muted) {
         analyserRef.current.getByteFrequencyData(data);
       } else {
         for (let i = 0; i < data.length; i++) {
@@ -199,11 +125,11 @@ export function AudioDeck() {
     };
     draw();
     return () => cancelAnimationFrame(raf);
-  }, [playing, muted, isSoundCloudEmbed, isYouTubeInOptical]);
+  }, [playing, muted, isInOpticalFeed]);
 
   const ensureAnalyser = () => {
     const el = audioRef.current;
-    if (!el || analyserRef.current || isSoundCloudEmbed || isYouTubeInOptical) return;
+    if (!el || analyserRef.current || isInOpticalFeed) return;
     try {
       const AudioCtx =
         window.AudioContext ||
@@ -224,19 +150,8 @@ export function AudioDeck() {
   const togglePlay = () => {
     if (!activeAudio || !parsedSource) return;
 
-    if (parsedSource.kind === 'youtube') {
+    if (isInOpticalFeed) {
       setVideoCollapsed(false);
-      return;
-    }
-
-    if (parsedSource.kind === 'soundcloud') {
-      if (playing) {
-        sendSoundCloudCmd('pause');
-        setPlaying(false);
-      } else {
-        sendSoundCloudCmd('play');
-        setPlaying(true);
-      }
       return;
     }
 
@@ -256,9 +171,7 @@ export function AudioDeck() {
 
   const handleSeek = (val: number) => {
     if (!Number.isFinite(val) || !parsedSource) return;
-    if (parsedSource.kind === 'soundcloud') {
-      sendSoundCloudCmd('seekTo', Math.round(val * 1000));
-    } else if (parsedSource.kind === 'direct' && audioRef.current) {
+    if (parsedSource.kind === 'direct' && audioRef.current) {
       audioRef.current.currentTime = val;
     }
     setCurrentTime(val);
@@ -330,94 +243,6 @@ export function AudioDeck() {
         onPause={() => setPlaying(false)}
       />
 
-      {/* Official SoundCloud Audio-Only Embed Carrier (YouTube lives inside Optical Feed sidebar) */}
-      {isSoundCloudEmbed && parsedSource && activeAudio && (
-        <div
-          className="audio-embed-dock"
-          role="region"
-          aria-label="External audio carrier"
-          style={{
-            height: embedExpanded ? `${embedDockHeight}px` : '30px',
-          }}
-        >
-          <div className="audio-embed-header">
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
-              <span className="term-badge">SOUNDCLOUD</span>
-              <span
-                style={{
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                {activeAudio.title}
-              </span>
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
-              <a
-                href={parsedSource.externalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hud-icon-btn"
-                title="Open source link in new tab"
-                aria-label="Open source link"
-                style={{ padding: '2px 4px', textDecoration: 'none' }}
-              >
-                <ExternalLink size={11} />
-              </a>
-              <button
-                type="button"
-                className="hud-icon-btn"
-                onClick={() => setEmbedExpanded((v) => !v)}
-                aria-label={embedExpanded ? 'Minimize embedded player' : 'Expand embedded player'}
-                title={embedExpanded ? 'Minimize player' : 'Expand player'}
-                style={{ padding: '2px 4px' }}
-              >
-                {embedExpanded ? <ChevronDown size={11} /> : <ChevronUp size={11} />}
-              </button>
-              <button
-                type="button"
-                className="hud-icon-btn"
-                onClick={stopAudio}
-                aria-label="Close embedded player"
-                title="Close player"
-                style={{ padding: '2px 4px' }}
-              >
-                <X size={11} />
-              </button>
-            </span>
-          </div>
-          <div
-            style={{
-              flex: 1,
-              background: '#070708',
-              overflow: 'hidden',
-              display: embedExpanded ? 'block' : 'none',
-            }}
-          >
-            <iframe
-              key={`${activeAudio.id}-${parsedSource.embedUrl}`}
-              ref={iframeRef}
-              src={parsedSource.embedUrl}
-              title={activeAudio.title}
-              allow="autoplay; encrypted-media; picture-in-picture"
-              sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
-              style={{
-                width: '100%',
-                height: '100%',
-                border: 'none',
-                filter: 'grayscale(100%) contrast(1.05)',
-                background: '#070708',
-              }}
-              onLoad={() => {
-                sendSoundCloudCmd('addEventListener', 'ready');
-              }}
-            />
-          </div>
-        </div>
-      )}
-
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: '140px', maxWidth: '210px', flexShrink: 1 }}>
         <Headphones size={13} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
         <div style={{ overflow: 'hidden', minWidth: 0 }}>
@@ -434,21 +259,21 @@ export function AudioDeck() {
           </div>
           <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
             {activeAudio
-              ? isYouTubeInOptical
+              ? isInOpticalFeed
                 ? 'IN OPTICAL FEED'
-                : `${formatTimeSec(safeCurrent)} / ${duration > 0 ? formatTimeSec(duration) : isSoundCloudEmbed ? 'STREAM' : '00:00'}`
+                : `${formatTimeSec(safeCurrent)} / ${duration > 0 ? formatTimeSec(duration) : '00:00'}`
               : 'QUEUE EMPTY'}
           </div>
         </div>
       </div>
 
-      {isYouTubeInOptical && videoCollapsed && (
+      {isInOpticalFeed && videoCollapsed && (
         <button
           type="button"
           className="hud-btn hud-btn--active"
           onClick={() => setVideoCollapsed(false)}
           style={{ padding: '3px 7px', fontSize: '9px', flexShrink: 0 }}
-          title="Expand Optical Feed sidebar to view YouTube player"
+          title="Expand Optical Feed sidebar to view embedded player"
         >
           <span>OPEN OPTICAL</span>
         </button>
@@ -467,13 +292,13 @@ export function AudioDeck() {
         </button>
         <button
           type="button"
-          disabled={!activeAudio || isYouTubeInOptical}
+          disabled={!activeAudio || isInOpticalFeed}
           onClick={togglePlay}
           className="hud-icon-btn"
-          aria-label={isYouTubeInOptical ? 'Controlled in Optical Feed' : playing ? 'Pause audio' : 'Play audio'}
-          title={isYouTubeInOptical ? 'Playback controlled inside Optical Feed sidebar' : playing ? 'Pause audio' : 'Play audio'}
+          aria-label={isInOpticalFeed ? 'Controlled in Optical Feed' : playing ? 'Pause audio' : 'Play audio'}
+          title={isInOpticalFeed ? 'Playback controlled inside Optical Feed sidebar' : playing ? 'Pause audio' : 'Play audio'}
         >
-          {playing && !isYouTubeInOptical ? <Pause size={12} /> : <Play size={12} />}
+          {playing && !isInOpticalFeed ? <Pause size={12} /> : <Play size={12} />}
         </button>
         <button
           type="button"
@@ -513,9 +338,9 @@ export function AudioDeck() {
         max={safeDuration}
         step={0.1}
         value={Math.min(safeCurrent, safeDuration)}
-        disabled={!activeAudio || isYouTubeInOptical || duration <= 0}
+        disabled={!activeAudio || isInOpticalFeed || duration <= 0}
         onChange={(e) => handleSeek(Number(e.target.value))}
-        style={{ flex: 1, minWidth: '80px', accentColor: '#c2c2ca', cursor: activeAudio && !isYouTubeInOptical && duration > 0 ? 'pointer' : 'default' }}
+        style={{ flex: 1, minWidth: '80px', accentColor: '#c2c2ca', cursor: activeAudio && !isInOpticalFeed && duration > 0 ? 'pointer' : 'default' }}
       />
 
       <canvas
@@ -537,7 +362,7 @@ export function AudioDeck() {
           aria-label="Toggle mute"
           title={muted ? 'Unmute audio' : 'Mute audio'}
           aria-pressed={muted}
-          disabled={isYouTubeInOptical}
+          disabled={isInOpticalFeed}
         >
           {muted ? <VolumeX size={12} /> : <Volume2 size={12} />}
         </button>
@@ -548,13 +373,13 @@ export function AudioDeck() {
           max={1}
           step={0.05}
           value={muted ? 0 : volume}
-          disabled={isYouTubeInOptical}
+          disabled={isInOpticalFeed}
           onChange={(e) => {
             const val = Number(e.target.value);
             setVolume(val);
             if (val > 0 && muted) setMuted(false);
           }}
-          style={{ width: '58px', accentColor: '#c2c2ca', cursor: isYouTubeInOptical ? 'default' : 'pointer' }}
+          style={{ width: '58px', accentColor: '#c2c2ca', cursor: isInOpticalFeed ? 'default' : 'pointer' }}
         />
       </div>
 
@@ -576,7 +401,6 @@ export function AudioDeck() {
           className="audio-queue-drawer"
           role="region"
           aria-label="Audio queue drawer"
-          style={isSoundCloudEmbed && embedExpanded ? { bottom: `${embedDockHeight + 66}px` } : undefined}
         >
           <div
             style={{

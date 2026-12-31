@@ -611,7 +611,8 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
 
   const queueAudio = useCallback(
     (media: MediaAttachment, playNow = true) => {
-      const isYt = parseOpticalSource(media.url)?.kind === 'youtube';
+      const parsedKind = parseOpticalSource(media.url)?.kind;
+      const isEmbed = parsedKind === 'youtube' || parsedKind === 'soundcloud';
       setAudioQueue((prev) => {
         const existingIdx = prev.findIndex((m) => m.id === media.id);
         if (existingIdx >= 0) {
@@ -622,15 +623,18 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         if (playNow) setActiveAudioIndex(next.length - 1);
         return next;
       });
-      if (playNow && isYt) {
+      if (playNow && isEmbed) {
         syncedAudioVideoIdRef.current = media.id;
         setActiveVideo({
           ...media,
           type: 'video',
-          mimeType: 'video/x-youtube',
+          mimeType: parsedKind === 'soundcloud' ? 'audio/x-soundcloud' : 'video/x-youtube',
         });
         setVideoCollapsed(false);
-        appendLine('out', `YOUTUBE FEED MOUNTED IN OPTICAL SIDEBAR → ${media.title}`);
+        appendLine(
+          'out',
+          `${parsedKind === 'soundcloud' ? 'SOUNDCLOUD' : 'YOUTUBE'} FEED MOUNTED IN OPTICAL SIDEBAR → ${media.title}`
+        );
       } else {
         appendLine('out', `AUDIO FEED QUEUED → ${media.title}`);
       }
@@ -682,7 +686,7 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
             '  cat <id|title>       Print dossier summary to terminal',
             '  offline              Return to OFFLINE root hub',
             '  status               Display archive system status',
-            '  play video <id|url>  Mount video/YouTube embed in optical feed',
+            '  play video <id|url>  Mount video, YouTube, or SoundCloud in optical feed',
             '  play audio <id>      Queue audio feed by dossier/media ID',
             '  play url <url>       Queue YouTube, SoundCloud, or HTTPS audio stream',
             '  stop video|audio     Halt active media channel',
@@ -709,7 +713,7 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         const relayState = status?.discordConfigured ? 'ONLINE' : 'STANDBY';
         appendLine(
           'out',
-          `ARCHIVE STATUS: ${total} FILES INDEXED · CLEARANCE: ${getClearanceName(clearanceRef.current).toUpperCase()} (L${clearanceRef.current}) · RELAY: ${relayState}`
+          `ARCHIVE STATUS: ${total} FILES INDEXED · CLEARANCE: ${getClearanceName(clearanceRef.current).toUpperCase()} · RELAY: ${relayState}`
         );
         return;
       }
@@ -727,7 +731,7 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         }
         const preview = list
           .slice(0, 12)
-          .map((e) => `  [${e.id}] ${e.title} (${e.category} · L${e.clearance})`)
+          .map((e) => `  [${e.id}] ${e.title} (${e.category} · ${getClearanceName(e.clearance)})`)
           .join('\n');
         const extra = list.length > 12 ? `\n  ... AND ${list.length - 12} MORE FILES.` : '';
         appendLine('out', `LISTING ${list.length} ${list.length === 1 ? 'FILE' : 'FILES'}:\n${preview}${extra}`);
@@ -818,7 +822,7 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         if (kindLow === 'video' && /^https?:\/\//i.test(target)) {
           const parsed = parseOpticalSource(target, { autoplay: true });
           if (!parsed) {
-            appendLine('warn', 'INVALID VIDEO URL. USE A YOUTUBE OR HTTPS VIDEO LINK.');
+            appendLine('warn', 'INVALID MEDIA URL. USE A YOUTUBE, SOUNDCLOUD, OR HTTPS LINK.');
             return;
           }
           mountVideo({
@@ -829,9 +833,18 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
                 ? parsed.isPlaylist
                   ? `YouTube Playlist (${parsed.videoId})`
                   : `YouTube Visual (${parsed.videoId})`
-                : 'External Optical Feed',
-            url: parsed.kind === 'youtube' ? parsed.externalUrl : parsed.src,
-            mimeType: parsed.kind === 'youtube' ? 'video/x-youtube' : 'video/mp4',
+                : parsed.kind === 'soundcloud'
+                  ? parsed.isPlaylist
+                    ? 'SoundCloud Playlist'
+                    : 'SoundCloud Track'
+                  : 'External Optical Feed',
+            url: parsed.kind === 'direct' ? parsed.src : parsed.externalUrl,
+            mimeType:
+              parsed.kind === 'youtube'
+                ? 'video/x-youtube'
+                : parsed.kind === 'soundcloud'
+                  ? 'audio/x-soundcloud'
+                  : 'video/mp4',
           });
           return;
         }
@@ -870,6 +883,11 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
           ? [activeEntryRef.current, ...allEntries]
           : allEntries;
 
+        const isOpticalEmbed = (url: string) => {
+          const k = parseOpticalSource(url, { autoplay: true })?.kind;
+          return k === 'youtube' || k === 'soundcloud';
+        };
+
         let media: MediaAttachment | undefined;
         const matchEntry = candidates.find(
           (e) => e.id.toLowerCase() === targetLow || e.title.toLowerCase() === targetLow
@@ -877,18 +895,14 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         if (matchEntry) {
           media = matchEntry.media.find((m) => m.type === kindLow);
           if (!media && kindLow === 'video') {
-            media = matchEntry.media.find(
-              (m) => parseOpticalSource(m.url, { autoplay: true })?.kind === 'youtube'
-            );
+            media = matchEntry.media.find((m) => isOpticalEmbed(m.url));
           }
         }
         if (!media) {
           for (const e of candidates) {
             const foundMedia = e.media.find(
               (m) =>
-                (m.type === kindLow ||
-                  (kindLow === 'video' &&
-                    parseOpticalSource(m.url, { autoplay: true })?.kind === 'youtube')) &&
+                (m.type === kindLow || (kindLow === 'video' && isOpticalEmbed(m.url))) &&
                 (m.id.toLowerCase() === targetLow || m.title.toLowerCase() === targetLow)
             );
             if (foundMedia) {
@@ -903,13 +917,16 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         if (kindLow === 'video') {
+          const opticalKind = parseOpticalSource(media.url)?.kind;
           mountVideo({
             ...media,
             type: 'video',
             mimeType:
-              parseOpticalSource(media.url)?.kind === 'youtube'
+              opticalKind === 'youtube'
                 ? 'video/x-youtube'
-                : media.mimeType,
+                : opticalKind === 'soundcloud'
+                  ? 'audio/x-soundcloud'
+                  : media.mimeType,
           });
         } else {
           queueAudio(media, true);
@@ -965,12 +982,13 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (parseOpticalSource(activeAudio.url)?.kind === 'youtube') {
+    const opticalKind = parseOpticalSource(activeAudio.url)?.kind;
+    if (opticalKind === 'youtube' || opticalKind === 'soundcloud') {
       syncedAudioVideoIdRef.current = activeAudio.id;
       setActiveVideo({
         ...activeAudio,
         type: 'video',
-        mimeType: 'video/x-youtube',
+        mimeType: opticalKind === 'soundcloud' ? 'audio/x-soundcloud' : 'video/x-youtube',
       });
       setVideoCollapsed(false);
       return;

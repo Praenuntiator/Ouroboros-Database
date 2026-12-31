@@ -179,7 +179,7 @@ describe('Ouroboros Database Backend', () => {
       expect(locked.locked).toBe(true);
       expect(locked.authorNode).toBe('[REDACTED]');
       expect(locked.timestamp).toBe('[REDACTED]');
-      expect(locked.summary).toBe('[CLEARANCE RESTRICTED — LEVEL 4 REQUIRED]');
+      expect(locked.summary).toBe('[CLEARANCE RESTRICTED — INNER OUROBOROS REQUIRED]');
       expect(locked.bodyMarkdown).toBe('');
       expect(locked.tags).toEqual([]);
       expect(locked.media).toEqual([]);

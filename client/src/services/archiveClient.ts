@@ -1,9 +1,10 @@
-import type {
-  ClearanceLevel,
-  DossierBacklink,
-  DossierEntry,
-  SourceType,
-  SystemStatus,
+import {
+  CLEARANCE_NAMES,
+  type ClearanceLevel,
+  type DossierBacklink,
+  type DossierEntry,
+  type SourceType,
+  type SystemStatus,
 } from '../types/clearance';
 import { extractSectionsFallback, splitTargetAndAnchor } from '../utils/dossierText';
 
@@ -124,7 +125,7 @@ function redactLockedEntry(entry: DossierEntry): DossierEntry {
     category: entry.category,
     timestamp: '[REDACTED]',
     authorNode: '[REDACTED]',
-    summary: `[CLEARANCE RESTRICTED — LEVEL ${entry.clearance} REQUIRED]`,
+    summary: `[CLEARANCE RESTRICTED — ${CLEARANCE_NAMES[entry.clearance].toUpperCase()} REQUIRED]`,
     bodyMarkdown: '',
     tags: [],
     media: [],

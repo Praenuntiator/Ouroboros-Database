@@ -56,8 +56,8 @@ export function DossierHeader({
     if (entry.locked) {
       metaRows.push(
         { label: 'RECORD ID', value: displayId },
-        { label: 'CLASSIFICATION', value: `RESTRICTED · LEVEL ${entry.clearance}` },
-        { label: 'CLEARANCE', value: `L${entry.clearance} · ${clearanceLabel}` },
+        { label: 'CLASSIFICATION', value: `RESTRICTED · ${clearanceLabel}` },
+        { label: 'CLEARANCE', value: clearanceLabel },
         { label: 'STATUS', value: 'ACCESS RESTRICTED' },
         { label: 'CATEGORY', value: entry.category },
         { label: 'ORIGIN NODE', value: '[REDACTED]' },
@@ -74,9 +74,9 @@ export function DossierHeader({
         { label: 'RECORD ID', value: displayId },
         {
           label: 'CLASSIFICATION',
-          value: entry.classification || `LEVEL ${entry.clearance} — ${clearanceLabel}`,
+          value: entry.classification || clearanceLabel,
         },
-        { label: 'CLEARANCE', value: `L${entry.clearance} · ${clearanceLabel}` },
+        { label: 'CLEARANCE', value: clearanceLabel },
         { label: 'STATUS', value: entry.status || 'ARCHIVED' },
         { label: 'CATEGORY', value: entry.category },
         { label: 'ORIGIN NODE', value: originVal },
@@ -132,9 +132,7 @@ export function DossierHeader({
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: 'var(--accent)' }}>
           {entry.locked && <Lock size={11} />}
-          <span>
-            L{entry.clearance} · {clearanceLabel}
-          </span>
+          <span>{clearanceLabel}</span>
         </span>
       </div>
 

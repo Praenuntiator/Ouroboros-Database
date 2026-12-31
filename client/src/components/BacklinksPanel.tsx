@@ -39,7 +39,7 @@ export function BacklinksPanel({
             >
               <span style={{ color: 'var(--accent)', fontWeight: 600 }}>{ref.title}</span>
               <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                {ref.id} · {ref.category} · L{ref.clearance} {getClearanceName(ref.clearance).toUpperCase()}
+                {ref.id} · {ref.category} · {getClearanceName(ref.clearance).toUpperCase()}
               </span>
             </button>
           ))}

@@ -1,13 +1,14 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type {
-  ClearanceLevel,
-  DossierBacklink,
-  DossierEntry,
-  DossierSection,
-  SourceType,
-  SystemStatus,
+import {
+  CLEARANCE_NAMES,
+  type ClearanceLevel,
+  type DossierBacklink,
+  type DossierEntry,
+  type DossierSection,
+  type SourceType,
+  type SystemStatus,
 } from '../types.js';
 import { parseMirahezeXml } from '../parsers/mirahezeParser.js';
 
@@ -239,7 +240,7 @@ function redactLockedEntry(entry: DossierEntry): DossierEntry & { locked: true }
     timestamp: '[REDACTED]',
     locked: true,
     authorNode: '[REDACTED]',
-    summary: `[CLEARANCE RESTRICTED — LEVEL ${entry.clearance} REQUIRED]`,
+    summary: `[CLEARANCE RESTRICTED — ${CLEARANCE_NAMES[entry.clearance].toUpperCase()} REQUIRED]`,
     bodyMarkdown: '',
     tags: [],
     media: [],

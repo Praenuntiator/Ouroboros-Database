@@ -46,10 +46,11 @@ export function DossierAudioPanel({
     if (activeAudio && (activeAudio.id === track.id || activeAudio.url === track.url)) {
       onStopAudio();
     }
+    const kind = parseAudioSource(track.url)?.kind;
     onMountVideo({
       ...track,
       type: 'video',
-      mimeType: 'video/x-youtube',
+      mimeType: kind === 'soundcloud' ? 'audio/x-soundcloud' : 'video/x-youtube',
     });
   };
 
@@ -130,12 +131,16 @@ export function DossierAudioPanel({
                     <Play size={10} />
                     <span>PLAY</span>
                   </button>
-                  {parsed?.kind === 'youtube' && (
+                  {isEmbed && (
                     <button
                       type="button"
                       className="hud-btn"
                       onClick={() => handleMountOptical(track)}
-                      title="Mount YouTube visual embed into the Optical Feed"
+                      title={
+                        parsed?.kind === 'soundcloud'
+                          ? 'Mount SoundCloud embed into the Optical Feed'
+                          : 'Mount YouTube visual embed into the Optical Feed'
+                      }
                     >
                       <Film size={10} />
                       <span>OPTICAL</span>

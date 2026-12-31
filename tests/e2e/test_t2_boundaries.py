@@ -137,9 +137,16 @@ class TestT2ApiBoundaries(unittest.TestCase):
         req = entry["clearance"]
         self.assertTrue(entry.get("locked"), f"{eid} must be locked at L{clearance}")
         self.assertEqual(entry.get("bodyMarkdown"), "", f"{eid} leaked bodyMarkdown")
+        req_name = {
+            1: "VISITOR",
+            2: "MEMBER",
+            3: "OUTER OUROBOROS",
+            4: "INNER OUROBOROS",
+            5: "ADMINISTRATOR",
+        }[req]
         self.assertEqual(
             entry.get("summary"),
-            f"[CLEARANCE RESTRICTED — LEVEL {req} REQUIRED]",
+            f"[CLEARANCE RESTRICTED — {req_name} REQUIRED]",
             f"{eid} leaked unredacted summary",
         )
         self.assertEqual(entry.get("authorNode"), "[REDACTED]", f"{eid} leaked authorNode")

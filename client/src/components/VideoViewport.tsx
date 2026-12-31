@@ -37,6 +37,8 @@ export function VideoViewport() {
     [activeVideo]
   );
   const isYouTube = parsedSource?.kind === 'youtube';
+  const isSoundCloud = parsedSource?.kind === 'soundcloud';
+  const isEmbed = isYouTube || isSoundCloud;
 
   const sendYouTubeCmd = (func: string, args: unknown[] = []) => {
     const win = iframeRef.current?.contentWindow;
@@ -45,6 +47,14 @@ export function VideoViewport() {
       JSON.stringify({ event: 'command', func, args }),
       'https://www.youtube-nocookie.com'
     );
+  };
+
+  const sendSoundCloudCmd = (method: string, value?: unknown) => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    const payload: Record<string, unknown> = { method };
+    if (value !== undefined) payload.value = value;
+    win.postMessage(JSON.stringify(payload), 'https://w.soundcloud.com');
   };
 
   useEffect(() => {
@@ -79,15 +89,16 @@ export function VideoViewport() {
     } else if (parsedSource?.kind === 'youtube') {
       sendYouTubeCmd(muted ? 'mute' : 'unMute');
       sendYouTubeCmd('setPlaybackRate', [rate]);
+    } else if (parsedSource?.kind === 'soundcloud') {
+      sendSoundCloudCmd('setVolume', muted ? 0 : 75);
     }
   }, [muted, rate, parsedSource]);
 
-  // Listen for official YouTube postMessage events
+  // Listen for official YouTube & SoundCloud postMessage events
   useEffect(() => {
-    if (!isYouTube || !parsedSource) return;
+    if (!isEmbed || !parsedSource) return;
 
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== 'https://www.youtube-nocookie.com') return;
       let data: unknown = event.data;
       if (typeof data === 'string') {
         try {
@@ -99,30 +110,61 @@ export function VideoViewport() {
       if (!data || typeof data !== 'object') return;
       const msg = data as Record<string, unknown>;
 
-      if (msg.event === 'onReady') {
-        sendYouTubeCmd(muted ? 'mute' : 'unMute');
-        sendYouTubeCmd('setPlaybackRate', [rate]);
-        return;
+      if (parsedSource.kind === 'youtube' && event.origin === 'https://www.youtube-nocookie.com') {
+        if (msg.event === 'onReady') {
+          sendYouTubeCmd(muted ? 'mute' : 'unMute');
+          sendYouTubeCmd('setPlaybackRate', [rate]);
+          return;
+        }
+
+        if (msg.event === 'infoDelivery' && msg.info && typeof msg.info === 'object') {
+          const info = msg.info as Record<string, unknown>;
+          if (typeof info.currentTime === 'number' && Number.isFinite(info.currentTime)) {
+            setCurrentTime(info.currentTime);
+          }
+          if (typeof info.duration === 'number' && Number.isFinite(info.duration) && info.duration > 0) {
+            setDuration(info.duration);
+          }
+          if (typeof info.playerState === 'number') {
+            if (info.playerState === 1) setPlaying(true);
+            else if (info.playerState === 2) setPlaying(false);
+            else if (info.playerState === 0) {
+              if (loop) {
+                sendYouTubeCmd('seekTo', [0, true]);
+                sendYouTubeCmd('playVideo');
+              } else {
+                setPlaying(false);
+              }
+            }
+          }
+        }
       }
 
-      if (msg.event === 'infoDelivery' && msg.info && typeof msg.info === 'object') {
-        const info = msg.info as Record<string, unknown>;
-        if (typeof info.currentTime === 'number' && Number.isFinite(info.currentTime)) {
-          setCurrentTime(info.currentTime);
+      if (parsedSource.kind === 'soundcloud' && event.origin === 'https://w.soundcloud.com') {
+        if (msg.method === 'ready') {
+          sendSoundCloudCmd('addEventListener', 'play');
+          sendSoundCloudCmd('addEventListener', 'pause');
+          sendSoundCloudCmd('addEventListener', 'finish');
+          sendSoundCloudCmd('addEventListener', 'playProgress');
+          sendSoundCloudCmd('setVolume', muted ? 0 : 75);
+          sendSoundCloudCmd('getDuration');
+          return;
         }
-        if (typeof info.duration === 'number' && Number.isFinite(info.duration) && info.duration > 0) {
-          setDuration(info.duration);
-        }
-        if (typeof info.playerState === 'number') {
-          if (info.playerState === 1) setPlaying(true);
-          else if (info.playerState === 2) setPlaying(false);
-          else if (info.playerState === 0) {
-            if (loop) {
-              sendYouTubeCmd('seekTo', [0, true]);
-              sendYouTubeCmd('playVideo');
-            } else {
-              setPlaying(false);
-            }
+        if (msg.method === 'play') setPlaying(true);
+        else if (msg.method === 'pause') setPlaying(false);
+        else if (msg.method === 'finish') {
+          if (loop) {
+            sendSoundCloudCmd('seekTo', 0);
+            sendSoundCloudCmd('play');
+          } else {
+            setPlaying(false);
+          }
+        } else if (msg.method === 'getDuration' && typeof msg.value === 'number' && msg.value > 0) {
+          setDuration(msg.value / 1000);
+        } else if (msg.method === 'playProgress' && msg.value && typeof msg.value === 'object') {
+          const val = msg.value as Record<string, unknown>;
+          if (typeof val.currentPosition === 'number') {
+            setCurrentTime(val.currentPosition / 1000);
           }
         }
       }
@@ -130,7 +172,7 @@ export function VideoViewport() {
 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [isYouTube, parsedSource, loop, muted, rate]);
+  }, [isEmbed, parsedSource, loop, muted, rate]);
 
   useEffect(() => {
     const onFsChange = () => {
@@ -154,6 +196,17 @@ export function VideoViewport() {
       return;
     }
 
+    if (parsedSource.kind === 'soundcloud') {
+      if (playing) {
+        sendSoundCloudCmd('pause');
+        setPlaying(false);
+      } else {
+        sendSoundCloudCmd('play');
+        setPlaying(true);
+      }
+      return;
+    }
+
     const el = videoRef.current;
     if (!el) return;
     if (el.paused) {
@@ -168,6 +221,8 @@ export function VideoViewport() {
     if (!Number.isFinite(val) || !parsedSource) return;
     if (parsedSource.kind === 'youtube') {
       sendYouTubeCmd('seekTo', [val, true]);
+    } else if (parsedSource.kind === 'soundcloud') {
+      sendSoundCloudCmd('seekTo', Math.round(val * 1000));
     } else if (videoRef.current) {
       videoRef.current.currentTime = val;
     }
@@ -175,7 +230,7 @@ export function VideoViewport() {
   };
 
   const toggleFullscreen = () => {
-    const target = isYouTube ? containerRef.current : (videoRef.current ?? containerRef.current);
+    const target = isEmbed ? containerRef.current : (videoRef.current ?? containerRef.current);
     if (!target) return;
     try {
       if (document.fullscreenElement) {
@@ -193,7 +248,7 @@ export function VideoViewport() {
     const raw = streamInput.trim();
     const parsed = parseOpticalSource(raw, { autoplay: true });
     if (!parsed) {
-      setStreamError('Enter a valid YouTube or HTTPS video URL.');
+      setStreamError('Enter a valid YouTube, SoundCloud, or HTTPS media URL.');
       return;
     }
     setStreamError(null);
@@ -205,9 +260,18 @@ export function VideoViewport() {
           ? parsed.isPlaylist
             ? `YouTube Playlist (${parsed.videoId})`
             : `YouTube Visual (${parsed.videoId})`
-          : 'External Optical Feed',
-      url: parsed.kind === 'youtube' ? parsed.externalUrl : parsed.src,
-      mimeType: parsed.kind === 'youtube' ? 'video/x-youtube' : 'video/mp4',
+          : parsed.kind === 'soundcloud'
+            ? parsed.isPlaylist
+              ? 'SoundCloud Playlist'
+              : 'SoundCloud Track'
+            : 'External Optical Feed',
+      url: parsed.kind === 'direct' ? parsed.src : parsed.externalUrl,
+      mimeType:
+        parsed.kind === 'youtube'
+          ? 'video/x-youtube'
+          : parsed.kind === 'soundcloud'
+            ? 'audio/x-soundcloud'
+            : 'video/mp4',
     });
     setStreamInput('');
   };
@@ -233,6 +297,16 @@ export function VideoViewport() {
 
   const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 1;
   const safeCurrent = Number.isFinite(currentTime) && currentTime >= 0 ? currentTime : 0;
+  const badgeText =
+    parsedSource?.kind === 'youtube'
+      ? parsedSource.isPlaylist
+        ? 'YT-PL'
+        : 'YT'
+      : parsedSource?.kind === 'soundcloud'
+        ? parsedSource.isPlaylist
+          ? 'SC-PL'
+          : 'SC'
+        : null;
 
   return (
     <aside className="video-viewport" aria-label="Optical viewport">
@@ -253,9 +327,9 @@ export function VideoViewport() {
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
           <Film size={12} />
           <span>OPTICAL FEED</span>
-          {isYouTube && parsedSource && (
+          {badgeText && (
             <span className="term-badge" style={{ fontSize: '9px' }}>
-              {parsedSource.isPlaylist ? 'YT-PL' : 'YT'}
+              {badgeText}
             </span>
           )}
         </span>
@@ -292,7 +366,9 @@ export function VideoViewport() {
           style={{
             position: 'relative',
             width: '100%',
-            aspectRatio: '16 / 9',
+            ...(parsedSource?.kind === 'soundcloud'
+              ? { height: parsedSource.isPlaylist ? '280px' : '166px' }
+              : { aspectRatio: '16 / 9' }),
             background: '#040405',
             border: '1px solid var(--border-strong)',
             display: 'flex',
@@ -302,7 +378,7 @@ export function VideoViewport() {
             flexShrink: 0,
           }}
         >
-          {activeVideo && parsedSource?.kind === 'youtube' ? (
+          {activeVideo && isEmbed && parsedSource ? (
             <iframe
               key={`${activeVideo.id}-${parsedSource.embedUrl}`}
               ref={iframeRef}
@@ -319,10 +395,14 @@ export function VideoViewport() {
                 filter: 'grayscale(100%) contrast(1.08)',
               }}
               onLoad={() => {
-                iframeRef.current?.contentWindow?.postMessage(
-                  JSON.stringify({ event: 'listening', id: activeVideo.id }),
-                  'https://www.youtube-nocookie.com'
-                );
+                if (parsedSource.kind === 'youtube') {
+                  iframeRef.current?.contentWindow?.postMessage(
+                    JSON.stringify({ event: 'listening', id: activeAudioIdFallback(activeVideo.id) }),
+                    'https://www.youtube-nocookie.com'
+                  );
+                } else {
+                  sendSoundCloudCmd('addEventListener', 'ready');
+                }
               }}
             />
           ) : activeVideo && parsedSource?.kind === 'direct' ? (
@@ -354,7 +434,7 @@ export function VideoViewport() {
             <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '11px', padding: '12px' }}>
               NO OPTICAL CARRIER MOUNTED
               <div style={{ fontSize: '10px', marginTop: '4px', color: 'var(--text-secondary)' }}>
-                Mount from a dossier, paste a YouTube URL, or run &quot;play video &lt;id|url&gt;&quot;
+                Mount from a dossier, paste a YouTube/SoundCloud URL, or run &quot;play video &lt;id|url&gt;&quot;
               </div>
             </div>
           )}
@@ -382,7 +462,7 @@ export function VideoViewport() {
           </span>
           <span style={{ fontSize: '10px', color: 'var(--text-muted)', flexShrink: 0 }}>
             {activeVideo
-              ? `${formatTimeSec(safeCurrent)} / ${duration > 0 ? formatTimeSec(duration) : isYouTube ? 'STREAM' : '00:00'}`
+              ? `${formatTimeSec(safeCurrent)} / ${duration > 0 ? formatTimeSec(duration) : isEmbed ? 'STREAM' : '00:00'}`
               : '00:00 / 00:00'}
           </span>
         </div>
@@ -435,7 +515,7 @@ export function VideoViewport() {
           </button>
           <button
             type="button"
-            disabled={!activeVideo}
+            disabled={!activeVideo || isSoundCloud}
             onClick={() => setRate(rate === 1 ? 1.5 : rate === 1.5 ? 2 : rate === 2 ? 0.5 : 1)}
             className="hud-icon-btn"
             aria-label="Playback speed"
@@ -453,14 +533,14 @@ export function VideoViewport() {
           >
             {isFullscreen ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
           </button>
-          {isYouTube && parsedSource && (
+          {isEmbed && parsedSource && (
             <a
               href={parsedSource.externalUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="hud-icon-btn"
-              title="Open YouTube link in new tab"
-              aria-label="Open YouTube source link"
+              title="Open source link in new tab"
+              aria-label="Open media source link"
               style={{ textDecoration: 'none' }}
             >
               <ExternalLink size={12} />
@@ -498,7 +578,7 @@ export function VideoViewport() {
                 setStreamInput(e.target.value);
                 if (streamError) setStreamError(null);
               }}
-              placeholder="YouTube or HTTPS video URL"
+              placeholder="YouTube, SoundCloud, or HTTPS URL"
               aria-label="Optical feed stream URL"
               className="stream-url-input"
               style={{ flex: 1, minWidth: 0 }}
@@ -514,4 +594,8 @@ export function VideoViewport() {
       </div>
     </aside>
   );
+}
+
+function activeAudioIdFallback(id: string): string {
+  return id;
 }

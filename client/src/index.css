@@ -1040,41 +1040,6 @@ button.term-section-box:hover:not(:disabled) {
   footer canvas {
     display: none;
   }
-
-  .audio-embed-dock {
-    left: 12px;
-    right: 12px;
-    width: auto;
-  }
-}
-
-/* External Audio Embed Dock (YouTube / SoundCloud) */
-.audio-embed-dock {
-  position: fixed;
-  right: 16px;
-  bottom: 58px;
-  width: 340px;
-  max-width: calc(100vw - 24px);
-  background: var(--bg-panel);
-  border: 1px solid var(--border-strong);
-  display: flex;
-  flex-direction: column;
-  z-index: 880;
-  overflow: hidden;
-}
-
-.audio-embed-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: 30px;
-  padding: 0 8px;
-  background: var(--bg-elevated);
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: 10px;
-  color: var(--text-secondary);
-  flex-shrink: 0;
 }
 
 .stream-url-input {

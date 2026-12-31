@@ -201,24 +201,11 @@ export function getAudioBadgeLabel(rawUrl: string): string {
   return 'AUDIO';
 }
 
-export type ParsedOpticalSource =
-  | {
-      kind: 'youtube';
-      videoId: string;
-      embedUrl: string;
-      externalUrl: string;
-      isPlaylist?: boolean;
-    }
-  | {
-      kind: 'direct';
-      src: string;
-    };
+export type ParsedOpticalSource = ParsedAudioSource;
 
 export function parseOpticalSource(
   rawUrl: string,
   options: ParseAudioOptions = {}
 ): ParsedOpticalSource | null {
-  const parsed = parseAudioSource(rawUrl, options);
-  if (!parsed || parsed.kind === 'soundcloud') return null;
-  return parsed;
+  return parseAudioSource(rawUrl, options);
 }

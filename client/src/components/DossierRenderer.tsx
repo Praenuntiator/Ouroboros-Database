@@ -171,7 +171,7 @@ export function DossierRenderer({
         <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '8px' }}>
           THIS RECORD REQUIRES{' '}
           <strong style={{ color: 'var(--accent)' }}>
-            {getClearanceName(entry.clearance).toUpperCase()} (L{entry.clearance})
+            {getClearanceName(entry.clearance).toUpperCase()}
           </strong>{' '}
           CLEARANCE.
         </div>
