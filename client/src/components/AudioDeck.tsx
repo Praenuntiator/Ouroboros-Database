@@ -55,6 +55,12 @@ export function AudioDeck() {
     [activeAudio]
   );
   const isEmbed = parsedSource?.kind === 'youtube' || parsedSource?.kind === 'soundcloud';
+  const embedDockHeight =
+    parsedSource?.kind === 'youtube'
+      ? 208
+      : parsedSource?.kind === 'soundcloud' && parsedSource.isPlaylist
+        ? 260
+        : 152;
 
   const sendYouTubeCmd = (func: string, args: unknown[] = []) => {
     const win = iframeRef.current?.contentWindow;
@@ -378,7 +384,7 @@ export function AudioDeck() {
           role="region"
           aria-label="External audio carrier"
           style={{
-            height: embedExpanded ? (parsedSource.kind === 'youtube' ? '208px' : '152px') : '30px',
+            height: embedExpanded ? `${embedDockHeight}px` : '30px',
           }}
         >
           <div className="audio-embed-header">
@@ -608,7 +614,7 @@ export function AudioDeck() {
           className="audio-queue-drawer"
           role="region"
           aria-label="Audio queue drawer"
-          style={isEmbed && embedExpanded ? { bottom: '274px' } : undefined}
+          style={isEmbed && embedExpanded ? { bottom: `${embedDockHeight + 66}px` } : undefined}
         >
           <div
             style={{

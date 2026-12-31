@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Terminal as TerminalIcon } from 'lucide-react';
 import { useMediaHud } from '../context/MediaHudContext';
 import { extractSectionsFallback, slugifyHeading } from '../utils/dossierText';
 import { BacklinksPanel } from './BacklinksPanel';
+import { DossierAudioPanel } from './DossierAudioPanel';
 import { DossierHeader } from './DossierHeader';
 import { DossierRenderer } from './DossierRenderer';
 import { DossierToc } from './DossierToc';
@@ -25,7 +26,9 @@ export function TerminalWorkspace() {
     shellCollapsed,
     toggleShell,
     mountVideo,
+    activeAudio,
     queueAudio,
+    stopAudio,
     terminalLines,
     runCommand,
   } = useMediaHud();
@@ -177,6 +180,16 @@ export function TerminalWorkspace() {
               onOpenEntry={(idOrTitle, section) => void openEntry(idOrTitle, { section })}
               onOpenLightbox={setLightboxImage}
             />
+
+            {!activeEntry.locked && (
+              <DossierAudioPanel
+                entryId={activeEntry.id}
+                tracks={activeEntry.media.filter((m) => m.type === 'audio')}
+                activeAudio={activeAudio}
+                onQueueAudio={queueAudio}
+                onStopAudio={stopAudio}
+              />
+            )}
 
             {!activeEntry.locked && (
               <BacklinksPanel

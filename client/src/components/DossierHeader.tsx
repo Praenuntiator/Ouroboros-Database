@@ -209,8 +209,9 @@ export function DossierHeader({
 
         {playableMedia.length > 0 && (
           <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' }}>
-            {playableMedia.map((m) =>
-              m.type === 'video' ? (
+            {playableMedia
+              .filter((m) => m.type === 'video')
+              .map((m) => (
                 <button
                   key={m.id}
                   type="button"
@@ -220,18 +221,41 @@ export function DossierHeader({
                   <Film size={12} />
                   <span>MOUNT VIDEO: {m.title}</span>
                 </button>
-              ) : (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => onQueueAudio(m, true)}
-                  className="hud-btn hud-btn--active"
-                >
-                  <Headphones size={12} />
-                  <span>QUEUE AUDIO: {m.title}</span>
-                </button>
-              )
-            )}
+              ))}
+            {(() => {
+              const audioTracks = playableMedia.filter((m) => m.type === 'audio');
+              if (audioTracks.length === 1) {
+                const track = audioTracks[0];
+                return (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onClick={() => onQueueAudio(track, true)}
+                    className="hud-btn hud-btn--active"
+                  >
+                    <Headphones size={12} />
+                    <span>PLAY AUDIO: {track.title}</span>
+                  </button>
+                );
+              }
+              if (audioTracks.length > 1) {
+                return (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      document
+                        .getElementById('attached-audio')
+                        ?.scrollIntoView({ behavior: 'auto', block: 'start' });
+                    }}
+                    className="hud-btn hud-btn--active"
+                  >
+                    <Headphones size={12} />
+                    <span>AUDIO ARCHIVE ({audioTracks.length})</span>
+                  </button>
+                );
+              }
+              return null;
+            })()}
           </div>
         )}
       </div>

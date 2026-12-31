@@ -12,11 +12,16 @@ export type ParsedAudioSource =
       kind: 'soundcloud';
       embedUrl: string;
       externalUrl: string;
+      isPlaylist?: boolean;
     }
   | {
       kind: 'direct';
       src: string;
     };
+
+export interface ParseAudioOptions {
+  autoplay?: boolean;
+}
 
 const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const YOUTUBE_PLAYLIST_RE = /^(?:PL|UU|OLAK5uy_)[A-Za-z0-9_-]{10,60}$/;
@@ -73,9 +78,35 @@ export function isSoundCloudUrl(rawUrl: string): boolean {
   }
 }
 
-export function parseAudioSource(rawUrl: string): ParsedAudioSource | null {
+export function isSoundCloudPlaylistUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (!SOUNDCLOUD_HOST_RE.test(parsed.hostname)) return false;
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    return parts.length >= 3 && parts[1].toLowerCase() === 'sets';
+  } catch {
+    return false;
+  }
+}
+
+function cleanSoundCloudUrl(rawUrl: string): string {
+  const parsed = new URL(rawUrl.trim());
+  parsed.protocol = 'https:';
+  for (const key of Array.from(parsed.searchParams.keys())) {
+    if (key.toLowerCase().startsWith('utm_')) {
+      parsed.searchParams.delete(key);
+    }
+  }
+  return parsed.toString();
+}
+
+export function parseAudioSource(
+  rawUrl: string,
+  options: ParseAudioOptions = {}
+): ParsedAudioSource | null {
   const trimmed = (rawUrl || '').trim();
   if (!trimmed) return null;
+  const autoplay = options.autoplay ?? true;
 
   if (trimmed.startsWith('/api/media/')) {
     return {
@@ -88,7 +119,7 @@ export function parseAudioSource(rawUrl: string): ParsedAudioSource | null {
   if (ytId) {
     const params = new URLSearchParams({
       enablejsapi: '1',
-      autoplay: '1',
+      autoplay: autoplay ? '1' : '0',
       rel: '0',
       modestbranding: '1',
       playsinline: '1',
@@ -109,7 +140,7 @@ export function parseAudioSource(rawUrl: string): ParsedAudioSource | null {
     const params = new URLSearchParams({
       list: playlistId,
       enablejsapi: '1',
-      autoplay: '1',
+      autoplay: autoplay ? '1' : '0',
       rel: '0',
       modestbranding: '1',
       playsinline: '1',
@@ -127,11 +158,12 @@ export function parseAudioSource(rawUrl: string): ParsedAudioSource | null {
   }
 
   if (isSoundCloudUrl(trimmed)) {
-    const cleanUrl = trimmed.replace(/^http:\/\//i, 'https://');
+    const cleanUrl = cleanSoundCloudUrl(trimmed);
+    const isPlaylist = isSoundCloudPlaylistUrl(cleanUrl);
     const params = new URLSearchParams({
       url: cleanUrl,
       color: '#92929a',
-      auto_play: 'true',
+      auto_play: autoplay ? 'true' : 'false',
       hide_related: 'true',
       show_comments: 'false',
       show_user: 'true',
@@ -141,6 +173,7 @@ export function parseAudioSource(rawUrl: string): ParsedAudioSource | null {
     });
     return {
       kind: 'soundcloud',
+      isPlaylist,
       embedUrl: `https://w.soundcloud.com/player/?${params.toString()}`,
       externalUrl: cleanUrl,
     };
@@ -164,6 +197,6 @@ export function parseAudioSource(rawUrl: string): ParsedAudioSource | null {
 export function getAudioBadgeLabel(rawUrl: string): string {
   const src = parseAudioSource(rawUrl);
   if (src?.kind === 'youtube') return src.isPlaylist ? 'YT-PL' : 'YT';
-  if (src?.kind === 'soundcloud') return 'SC';
+  if (src?.kind === 'soundcloud') return src.isPlaylist ? 'SC-PL' : 'SC';
   return 'AUDIO';
 }
