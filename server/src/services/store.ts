@@ -13,7 +13,13 @@ import {
 import { parseMirahezeXml } from '../parsers/mirahezeParser.js';
 import { buildSymbolKeyEntry, enrichWikiEntryNotation } from './notation.js';
 
-export const PARSER_VERSION = 'obdt-v6';
+export const PARSER_VERSION = 'obdt-v8';
+
+function isSubHubEntry(entry: DossierEntry): boolean {
+  return Boolean(
+    entry.isHub && entry.parentHubId && entry.parentHubId !== 'Ouroboros Database'
+  );
+}
 
 export const DEFAULT_TITLE_ALIASES: Record<string, string> = {
   '#005 testlog 1': '005 TESTLOG 1',
@@ -619,11 +625,62 @@ export class DossierStore {
         tags: ['hub', 'sub-hub', 'locations', 'alpha-daeya'],
         media: [],
       },
+      {
+        id: '⌘-⋉',
+        title: 'Divergent & External Entities',
+        source: 'LOCAL',
+        clearance: 1,
+        category: 'Entities',
+        timestamp: '[REDACTED]',
+        authorNode: 'Ouroboros Database',
+        summary: 'Entities sub-hub indexing non-Timeline Alpha counterparts, Dominion of Pinzhao personnel, Times Fallen (2024) branch survivors, and Mythos Save 1 figures.',
+        classification: '⌘',
+        status: '0S',
+        isHub: true,
+        parentHubId: '⌘-Ϙ',
+        originOrganization: 'Ouroboros Database',
+        bodyMarkdown: [
+          '## DIVERGENT & EXTERNAL ENTITIES — SUB-HUB',
+          '',
+          'Sub-hub under [[Entities]] separating personnel originating outside **Timeline Alpha, Daeya** from the primary Daeya entity ledger.',
+          '',
+          '### Dominion of Pinzhao (2044)',
+          '',
+          "[[Reitea 'Auxiliator' Azure]]",
+          '',
+          '[[Kira (Pinzhao)]]',
+          '',
+          '### Times Fallen: Heredia (2024)',
+          '',
+          '[[Reitea (Times Fallen)]]',
+          '',
+          '[[Kira (Times Fallen)]]',
+          '',
+          '[[Glacier (Times Fallen)]]',
+          '',
+          '### Mythos Save 1',
+          '',
+          '[[Flarbo]]',
+          '',
+          '[[Shuck]]',
+        ].join('\n'),
+        tags: ['hub', 'sub-hub', 'entities', 'divergent'],
+        media: [],
+      },
       buildSymbolKeyEntry(),
     ];
 
+    const normalizedWikiEntries = wikiEntries
+      .filter((entry) => entry.id !== 'OBDT-WIKI-024' && entry.title !== 'Studio Hub')
+      .map(enrichWikiEntryNotation)
+      .map((entry) =>
+        entry.bodyMarkdown.includes('[[Studio Hub]]')
+          ? { ...entry, bodyMarkdown: entry.bodyMarkdown.replaceAll('[[Studio Hub]]', '[[The Studio]]') }
+          : entry
+      );
+
     this.entries = [
-      ...wikiEntries.map(enrichWikiEntryNotation),
+      ...normalizedWikiEntries,
       ...curatedDiscordEntries,
       ...hubEntries,
     ];
@@ -801,6 +858,7 @@ export class DossierStore {
           if (entry.category.toLowerCase() !== category.toLowerCase()) return false;
         }
         if (!q) return true;
+        if (isSubHubEntry(entry)) return false;
         return this.matchesQuery(entry, q, userClearance);
       })
       .map((entry) => {
@@ -888,6 +946,7 @@ export class DossierStore {
       discordConfigured: Boolean(process.env.DISCORD_BOT_TOKEN && process.env.DISCORD_CHANNEL_IDS),
       lastSyncAt: this.lastSyncAt,
       aliases: { ...DEFAULT_TITLE_ALIASES },
+      subHubIds: this.entries.filter(isSubHubEntry).map((e) => e.id),
     };
   }
 }

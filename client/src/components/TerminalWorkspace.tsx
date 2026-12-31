@@ -13,6 +13,7 @@ export function TerminalWorkspace() {
   const {
     allEntries,
     activeEntry,
+    status,
     clearance,
     openEntry,
     resolveEntry,
@@ -176,6 +177,7 @@ export function TerminalWorkspace() {
             <DossierRenderer
               entry={activeEntry}
               allEntries={allEntries}
+              subHubIds={status?.subHubIds}
               clearance={clearance}
               resolveEntry={resolveEntry}
               onOpenEntry={(idOrTitle, section) => void openEntry(idOrTitle, { section })}

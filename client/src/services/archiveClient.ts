@@ -238,6 +238,9 @@ class StaticArchiveStore {
       discordConfigured: false,
       lastSyncAt: this.lastSyncAt,
       aliases: { ...this.aliases },
+      subHubIds: this.entries
+        .filter((e) => e.isHub && e.parentHubId && e.parentHubId !== 'Ouroboros Database')
+        .map((e) => e.id),
     };
   }
 
@@ -285,6 +288,9 @@ class StaticArchiveStore {
           if (entry.category.toLowerCase() !== cat.toLowerCase()) return false;
         }
         if (!q) return true;
+        if (entry.isHub && entry.parentHubId && entry.parentHubId !== 'Ouroboros Database') {
+          return false;
+        }
         return this.matchesQuery(entry, q, clr);
       })
       .map((entry) => (entry.clearance > clr ? redactLockedEntry(entry) : { ...entry, locked: false }));

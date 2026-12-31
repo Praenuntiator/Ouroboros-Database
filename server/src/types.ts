@@ -18,7 +18,6 @@ export const CLEARANCE_NAMES: Record<ClearanceLevel, ClearanceName> = {
 export const OUROBOROS_CATEGORIES = [
   'Incidents',
   'Communications',
-  'Studio Hub',
   'Prime//Omega Hub',
   'Entities',
   'Factions',
@@ -97,4 +96,5 @@ export interface SystemStatus {
   discordConfigured: boolean;
   lastSyncAt: string | null;
   aliases?: Record<string, string>;
+  subHubIds?: string[];
 }

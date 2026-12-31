@@ -19,13 +19,13 @@ const WIKI_NOTATION_MAP: Record<
   'OBDT-WIKI-020': { id: '⌘-Ϙ', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Entities
   'OBDT-WIKI-021': { id: '⌘-⛉', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Factions
   'OBDT-WIKI-022': { id: '⌘-⛋', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Locations
-  'OBDT-WIKI-024': { id: '⌘-⏢', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Studio Hub
+  'OBDT-WIKI-024': { id: '⌘-⏢', classification: '⌘', status: '0S' }, // Folded into The Studio
   'OBDT-WIKI-025': { id: '⌘-Ϡ', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Prime//Omega Hub
   'OBDT-WIKI-030': { id: '⌘-⍌', classification: '⌘', status: '0S', isHub: true, parentHubId: 'Ouroboros Database' }, // Systems
 
   // Studio Canon (Host explicitly defines `0S✺` in its body text)
-  'OBDT-WIKI-013': { id: '⸿-Ħ', classification: '⸿', status: '0S✺' }, // Host (Ħ-0)
-  'OBDT-WIKI-012': { id: '⸿-☎', classification: '⸿', status: '0S✺' }, // ☎
+  'OBDT-WIKI-013': { id: '⸿-Ħ', classification: '⸿', status: '0S✺', parentHubId: '⸿-⏣' }, // Host (Ħ-0)
+  'OBDT-WIKI-012': { id: '⸿-☎', classification: '⸿', status: '0S✺', parentHubId: '⸿-⏣' }, // ☎
 
   // Prime//Omega & Cosmology
   'OBDT-WIKI-017': { id: '⸿-Ω', classification: '⸿', status: '0U⇄' }, // Eternal Cycle, Timeline Ω
@@ -229,7 +229,7 @@ export function buildSymbolKeyEntry(): DossierEntry {
       '## RELATED ARCHIVE RECORDS',
       '',
       '- [[Host]] (`⸿-Ħ`) — Origin of the `0S✺` status notation',
-      '- [[☎]] (`⸿-☎`) · [[Studio Hub]] (`⌘-⏢`) · [[Spectors]] (`見-Ꙩ`) · [[Identities]] (`⤫-⍁`) · [[Dementors]] (`🌢-Ꙭ`)',
+      '- [[☎]] (`⸿-☎`) · [[The Studio]] (`⸿-⏣`) · [[Spectors]] (`見-Ꙩ`) · [[Identities]] (`⤫-⍁`) · [[Dementors]] (`🌢-Ꙭ`)',
       '- [[Prime//Omega Hub]] (`⌘-Ϡ`) · [[Incidents]] (`⌘-☡`) · [[Communications]] (`⌘-⟿`)',
     ].join('\n'),
   };

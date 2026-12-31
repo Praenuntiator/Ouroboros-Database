@@ -36,7 +36,6 @@ FFMPEG_BIN = Path("/opt/ms-playwright/ffmpeg-1013/ffmpeg-linux")
 OUROBOROS_CATEGORIES = [
     "Incidents",
     "Communications",
-    "Studio Hub",
     "Prime//Omega Hub",
     "Entities",
     "Factions",

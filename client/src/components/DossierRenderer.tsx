@@ -140,6 +140,7 @@ function isTableStart(lines: string[], idx: number): boolean {
 interface DossierRendererProps {
   entry: DossierEntry;
   allEntries: DossierEntry[];
+  subHubIds?: string[];
   clearance: ClearanceLevel;
   resolveEntry: (rawTarget: string) => DossierEntry | null;
   onOpenEntry: (idOrTitle: string, section?: string) => void;
@@ -149,6 +150,7 @@ interface DossierRendererProps {
 export function DossierRenderer({
   entry,
   allEntries,
+  subHubIds,
   clearance,
   resolveEntry,
   onOpenEntry,
@@ -184,6 +186,7 @@ export function DossierRenderer({
   }
 
   const isOffline = entry.id === 'Ouroboros Database' || entry.title === 'OFFLINE';
+  const subHubIdSet = new Set<string>(subHubIds ?? []);
   const usedSlugs = new Set<string>();
   const inlineLinkedIds = new Set<string>();
   const embeddedImageUrls = new Set<string>();
@@ -204,7 +207,11 @@ export function DossierRenderer({
     allEntries.filter((e) => e.parentHubId === hubId && e.id !== hubId).length;
 
   const isSubHubEntry = (e: DossierEntry | null | undefined): boolean =>
-    Boolean(e && e.isHub && e.parentHubId && e.parentHubId !== 'Ouroboros Database');
+    Boolean(
+      e &&
+        (subHubIdSet.has(e.id) ||
+          (e.isHub && e.parentHubId && e.parentHubId !== 'Ouroboros Database'))
+    );
 
   const countCategoryFiles = (catTitle: string): number =>
     allEntries.filter(
@@ -212,7 +219,8 @@ export function DossierRenderer({
         e.category.toLowerCase() === catTitle.toLowerCase() &&
         e.id !== 'Ouroboros Database' &&
         e.title.trim().toLowerCase() !== catTitle.toLowerCase() &&
-        e.title !== 'OFFLINE'
+        e.title !== 'OFFLINE' &&
+        !isSubHubEntry(e)
     ).length;
 
   const navigateWikiLink = (rawTarget: string, resolved: DossierEntry | null) => {
@@ -787,7 +795,7 @@ export function DossierRenderer({
         )
       : [];
 
-  const subHubIds = new Set(
+  const childSubHubIds = new Set(
     allEntries.filter((e) => e.isHub && e.parentHubId === entry.id).map((e) => e.id)
   );
 
@@ -799,13 +807,16 @@ export function DossierRenderer({
             e.id !== entry.id &&
             e.id !== 'Ouroboros Database' &&
             e.title !== 'OFFLINE' &&
+            !isSubHubEntry(e) &&
+            !e.isHub &&
             !inlineLinkedIds.has(e.id) &&
-            !(e.parentHubId && subHubIds.has(e.parentHubId))
+            !(e.parentHubId && childSubHubIds.has(e.parentHubId))
         )
       : entry.isHub && !isOffline
         ? allEntries.filter(
             (e) =>
               e.parentHubId === entry.id &&
+              !isSubHubEntry(e) &&
               !e.isHub &&
               e.id !== entry.id &&
               !inlineLinkedIds.has(e.id)

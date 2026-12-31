@@ -22,7 +22,7 @@ export function resolveDisplayTitle(rawTitle: string): string {
 
 export const FULL_MARKDOWN_OVERRIDES: Record<string, string> = {
   Entities:
-    '## ENTITIES ARCHIVE\n\nIndexed personnel dossiers, anomalous subjects, and biological survey records collected by the Ouroboros Database.\n\n*Select a file below to inspect its contents.*',
+    '## ENTITIES ARCHIVE\n\nIndexed personnel dossiers, anomalous subjects, and biological survey records collected by the Ouroboros Database.\n\n## Sub-Hubs\n\n[[Divergent & External Entities]]\n\n*Select a file below to inspect its contents.*',
 };
 
 const FILE_DEFAULT_CAPTIONS: Record<string, string> = {
@@ -90,6 +90,10 @@ export function applyPreScrub(title: string, wikitext: string): string {
     out = out.replace(
       /^[ \t]*===+\s*(?:''')?\[\[Uncategorized\]\](?:''')?\s*===+[ \t]*$/gim,
       '### [[Incidents]]\n\n### [[Communications]]'
+    );
+    out = out.replace(
+      /^[ \t]*===+\s*(?:''')?\[\[Studio Hub\]\](?:''')?\s*===+[ \t]*\n?/gim,
+      ''
     );
     if (!/\[\[Particulars\]\]/i.test(out)) {
       out = out.replace(
@@ -182,7 +186,7 @@ export function applyPreScrub(title: string, wikitext: string): string {
       '[EXTERNAL LINK REDACTED]'
     );
     if (!/\[\[Alpha:Daeya\]\]/i.test(out)) {
-      out = `## Sub-Hubs\n\n[[Alpha:Daeya]]\n\n${out}`;
+      out = `## Sub-Hubs\n\n[[Alpha:Daeya]]\n\n[[Extra-Cyclic Locations & Domains]]\n\n[[Mythos Save 1 & 2 — Sub-Layers]]\n\n${out}`;
     }
     return out;
   }

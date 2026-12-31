@@ -31,6 +31,7 @@ export function ArchiveIndexRail() {
     entries,
     allEntries,
     activeEntry,
+    status,
     openEntry,
     searchQuery,
     setSearchQuery,
@@ -41,6 +42,13 @@ export function ArchiveIndexRail() {
     railCollapsed,
     toggleRail,
   } = useMediaHud();
+
+  const subHubIdSet = new Set<string>(status?.subHubIds ?? []);
+  for (const e of allEntries) {
+    if (e.isHub && e.parentHubId && e.parentHubId !== 'Ouroboros Database') {
+      subHubIdSet.add(e.id);
+    }
+  }
 
   const activeCategoryHub =
     categoryFilter !== 'ALL'
@@ -54,7 +62,10 @@ export function ArchiveIndexRail() {
 
   const subHubs = activeCategoryHub
     ? allEntries.filter(
-        (e) => e.isHub && e.parentHubId === activeCategoryHub.id && e.id !== activeCategoryHub.id
+        (e) =>
+          subHubIdSet.has(e.id) &&
+          e.parentHubId === activeCategoryHub.id &&
+          e.id !== activeCategoryHub.id
       )
     : [];
 
@@ -70,10 +81,15 @@ export function ArchiveIndexRail() {
     return false;
   };
 
-  const baseEntries =
-    categoryFilter === 'Incidents'
-      ? entries.filter((e) => e.id !== 'Ouroboros Database' && e.title !== 'OFFLINE')
-      : entries;
+  // Never display sub-hubs inside the index list or search results;
+  // they are navigated exclusively via their parent hubs and SUB-HUB chips.
+  const baseEntries = entries.filter((e) => {
+    if (subHubIdSet.has(e.id)) return false;
+    if (categoryFilter === 'Incidents' && (e.id === 'Ouroboros Database' || e.title === 'OFFLINE')) {
+      return false;
+    }
+    return true;
+  });
 
   const filteredEntries =
     subHubFilter && subHubs.some((s) => s.id === subHubFilter)

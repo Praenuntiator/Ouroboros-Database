@@ -55,7 +55,7 @@ function normalizeFullwidth(input: string): string {
 function inferCategory(title: string): OuroborosCategory {
   const lower = title.toLowerCase();
   if (title === 'Studio Hub' || title === '☎' || lower === 'host') {
-    return 'Studio Hub';
+    return 'Factions';
   }
   if (
     title === 'Incidents' ||

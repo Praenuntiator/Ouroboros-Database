@@ -751,7 +751,8 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
             (e) =>
               e.category === h.category &&
               e.id !== 'Ouroboros Database' &&
-              e.title.toLowerCase() !== h.title.toLowerCase()
+              e.title.toLowerCase() !== h.title.toLowerCase() &&
+              !(e.isHub && e.parentHubId && e.parentHubId !== 'Ouroboros Database')
           ).length;
           lines.push(`  [${h.id}] ${h.title} (${catCount} files)`);
           renderTree(h.id, 2);
@@ -782,7 +783,11 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
 
       if (lower === 'ls') {
         const targetCat = arg || (categoryFilterRef.current === 'ALL' ? '' : categoryFilterRef.current);
+        const subHubSet = new Set(status?.subHubIds ?? []);
         const list = allEntries.filter((e) => {
+          if (subHubSet.has(e.id) || (e.isHub && e.parentHubId && e.parentHubId !== 'Ouroboros Database')) {
+            return false;
+          }
           if (!targetCat) return true;
           if (isOfflineDossier(e)) return false;
           return e.category.toLowerCase() === targetCat.toLowerCase();

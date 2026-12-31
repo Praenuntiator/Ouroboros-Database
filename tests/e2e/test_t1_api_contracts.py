@@ -84,7 +84,7 @@ class TestT1ApiContracts(unittest.TestCase):
         invalid = seen_categories - set(OUROBOROS_CATEGORIES)
         missing = set(OUROBOROS_CATEGORIES) - seen_categories
         self.assertEqual(invalid, set(), f"Invalid categories found: {sorted(invalid)}")
-        self.assertEqual(missing, set(), f"Expected all 9 categories populated; missing: {sorted(missing)}")
+        self.assertEqual(missing, set(), f"Expected all 8 categories populated; missing: {sorted(missing)}")
 
     def test_offline_front_page_and_excluded_from_incidents(self) -> None:
         status, _, body = api_json(self.server.url, "/api/entries/OFFLINE?clearance=1")

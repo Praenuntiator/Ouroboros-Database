@@ -201,6 +201,11 @@ class TestT1UiCore(unittest.TestCase):
                         if e["category"] == cat
                         and e["id"] != "Ouroboros Database"
                         and e["title"].strip().lower() != cat.lower()
+                        and not (
+                            e.get("isHub")
+                            and e.get("parentHubId")
+                            and e.get("parentHubId") != "Ouroboros Database"
+                        )
                     ]
                     self.assertEqual(
                         badge_count,
