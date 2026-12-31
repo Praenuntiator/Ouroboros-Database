@@ -59,6 +59,7 @@ async function main() {
   );
   await copyDir(path.join(dataDir, 'media'), path.join(outDir, 'media'));
   await fs.writeFile(path.join(outDir, '.nojekyll'), '', 'utf-8');
+  await fs.writeFile(path.join(outDir, 'robots.txt'), 'User-agent: *\nDisallow: /\n', 'utf-8');
 
   const archiveSize = (await fs.stat(path.join(outDir, 'archive-data.json'))).size;
   const mediaFiles = await fs.readdir(path.join(outDir, 'media'));
