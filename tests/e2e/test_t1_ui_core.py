@@ -283,7 +283,7 @@ class TestT1UiCore(unittest.TestCase):
     def test_miraheze_inline_formatting_bold_italic_and_hr(self) -> None:
         with self.pw.new_session() as sess:
             sess.goto_and_wait(self.server.url)
-            self._select_clearance(sess.page, "Member")
+            self._select_clearance(sess.page, "Outer Ouroboros")
             self._open_dossier_via_search(sess.page, "Homo sapien subterraneus", "Homo sapien subterraneus")
             main = sess.page.locator("main")
             text = main.inner_text()

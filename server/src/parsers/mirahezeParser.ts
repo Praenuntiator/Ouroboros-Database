@@ -100,21 +100,21 @@ function inferClearance(title: string, body: string): ClearanceLevel {
   if (
     lower === '1959-10-11' ||
     lower.includes('declassified') ||
-    lower.includes('titan and the tyrant')
+    lower.includes('titan and the tyrant') ||
+    lower.includes('nexus')
   ) {
     return 4; // Inner Ouroboros
   }
   if (
     lower.includes('testlog') ||
     lower.includes('matter examination') ||
-    lower.includes('nexus')
+    lower.includes('homo sapien')
   ) {
     return 3; // Outer Ouroboros
   }
   if (
     lower.includes('timeline') ||
     lower.includes('znac') ||
-    lower.includes('homo sapien') ||
     body.includes('████')
   ) {
     return 2; // Member

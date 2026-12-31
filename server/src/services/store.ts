@@ -11,7 +11,7 @@ import type {
 } from '../types.js';
 import { parseMirahezeXml } from '../parsers/mirahezeParser.js';
 
-export const PARSER_VERSION = 'obdt-v1';
+export const PARSER_VERSION = 'obdt-v2';
 
 export const DEFAULT_TITLE_ALIASES: Record<string, string> = {
   '#005 testlog 1': '005 TESTLOG 1',

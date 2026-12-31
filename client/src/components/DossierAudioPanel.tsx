@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp, ExternalLink, Headphones, ListPlus, Play } from 'lucide-react';
+import { ChevronDown, ChevronUp, ExternalLink, Film, Headphones, ListPlus, Play } from 'lucide-react';
 import type { MediaAttachment } from '../types/clearance';
 import { getAudioBadgeLabel, parseAudioSource } from '../utils/audioEmbed';
 
@@ -9,6 +9,7 @@ interface DossierAudioPanelProps {
   activeAudio: MediaAttachment | null;
   onQueueAudio: (media: MediaAttachment, playNow?: boolean) => void;
   onStopAudio: () => void;
+  onMountVideo: (media: MediaAttachment) => void;
 }
 
 export function DossierAudioPanel({
@@ -17,6 +18,7 @@ export function DossierAudioPanel({
   activeAudio,
   onQueueAudio,
   onStopAudio,
+  onMountVideo,
 }: DossierAudioPanelProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -37,6 +39,18 @@ export function DossierAudioPanel({
   const handlePlayInDeck = (track: MediaAttachment) => {
     setExpandedId(null);
     onQueueAudio(track, true);
+  };
+
+  const handleMountOptical = (track: MediaAttachment) => {
+    setExpandedId(null);
+    if (activeAudio && (activeAudio.id === track.id || activeAudio.url === track.url)) {
+      onStopAudio();
+    }
+    onMountVideo({
+      ...track,
+      type: 'video',
+      mimeType: 'video/x-youtube',
+    });
   };
 
   const handleToggleInline = (track: MediaAttachment) => {
@@ -116,6 +130,17 @@ export function DossierAudioPanel({
                     <Play size={10} />
                     <span>PLAY</span>
                   </button>
+                  {parsed?.kind === 'youtube' && (
+                    <button
+                      type="button"
+                      className="hud-btn"
+                      onClick={() => handleMountOptical(track)}
+                      title="Mount YouTube visual embed into the Optical Feed"
+                    >
+                      <Film size={10} />
+                      <span>OPTICAL</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="hud-btn"

@@ -188,6 +188,7 @@ export function TerminalWorkspace() {
                 activeAudio={activeAudio}
                 onQueueAudio={queueAudio}
                 onStopAudio={stopAudio}
+                onMountVideo={mountVideo}
               />
             )}
 

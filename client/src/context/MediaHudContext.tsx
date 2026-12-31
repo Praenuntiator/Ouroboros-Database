@@ -18,7 +18,7 @@ import {
   type SystemStatus,
 } from '../types/clearance';
 import { slugifyHeading, splitTargetAndAnchor } from '../utils/dossierText';
-import { parseAudioSource } from '../utils/audioEmbed';
+import { parseAudioSource, parseOpticalSource } from '../utils/audioEmbed';
 import {
   fetchEntries as fetchEntriesApi,
   fetchEntry as fetchEntryApi,
@@ -650,7 +650,7 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
             '  cat <id|title>       Print dossier summary to terminal',
             '  offline              Return to OFFLINE root hub',
             '  status               Display archive system status',
-            '  play video <id>      Mount optical feed by dossier/media ID',
+            '  play video <id|url>  Mount video/YouTube embed in optical feed',
             '  play audio <id>      Queue audio feed by dossier/media ID',
             '  play url <url>       Queue YouTube, SoundCloud, or HTTPS audio stream',
             '  stop video|audio     Halt active media channel',
@@ -779,7 +779,28 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         const target = idParts.join(' ').trim();
         const kindLow = (kind ?? '').toLowerCase();
         if (!kindLow || !target || (kindLow !== 'video' && kindLow !== 'audio' && kindLow !== 'url')) {
-          appendLine('warn', 'USAGE: play video <dossier-id> | play audio <dossier-id> | play url <https://...>');
+          appendLine('warn', 'USAGE: play video <dossier-id|url> | play audio <dossier-id> | play url <https://...>');
+          return;
+        }
+
+        if (kindLow === 'video' && /^https?:\/\//i.test(target)) {
+          const parsed = parseOpticalSource(target, { autoplay: true });
+          if (!parsed) {
+            appendLine('warn', 'INVALID VIDEO URL. USE A YOUTUBE OR HTTPS VIDEO LINK.');
+            return;
+          }
+          mountVideo({
+            id: `OPTICAL-${Date.now()}`,
+            type: 'video',
+            title:
+              parsed.kind === 'youtube'
+                ? parsed.isPlaylist
+                  ? `YouTube Playlist (${parsed.videoId})`
+                  : `YouTube Visual (${parsed.videoId})`
+                : 'External Optical Feed',
+            url: parsed.kind === 'youtube' ? parsed.externalUrl : parsed.src,
+            mimeType: parsed.kind === 'youtube' ? 'video/x-youtube' : 'video/mp4',
+          });
           return;
         }
 
@@ -823,12 +844,19 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
         );
         if (matchEntry) {
           media = matchEntry.media.find((m) => m.type === kindLow);
+          if (!media && kindLow === 'video') {
+            media = matchEntry.media.find(
+              (m) => parseOpticalSource(m.url, { autoplay: true })?.kind === 'youtube'
+            );
+          }
         }
         if (!media) {
           for (const e of candidates) {
             const foundMedia = e.media.find(
               (m) =>
-                m.type === kindLow &&
+                (m.type === kindLow ||
+                  (kindLow === 'video' &&
+                    parseOpticalSource(m.url, { autoplay: true })?.kind === 'youtube')) &&
                 (m.id.toLowerCase() === targetLow || m.title.toLowerCase() === targetLow)
             );
             if (foundMedia) {
@@ -842,8 +870,18 @@ export function MediaHudProvider({ children }: { children: React.ReactNode }) {
           appendLine('warn', `NO ${kindLow.toUpperCase()} STREAM FOUND FOR "${target}".`);
           return;
         }
-        if (kindLow === 'video') mountVideo(media);
-        else queueAudio(media, true);
+        if (kindLow === 'video') {
+          mountVideo({
+            ...media,
+            type: 'video',
+            mimeType:
+              parseOpticalSource(media.url)?.kind === 'youtube'
+                ? 'video/x-youtube'
+                : media.mimeType,
+          });
+        } else {
+          queueAudio(media, true);
+        }
         return;
       }
 
