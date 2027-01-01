@@ -13,7 +13,7 @@ import {
 import { parseMirahezeXml } from '../parsers/mirahezeParser.js';
 import { buildSymbolKeyEntry, enrichWikiEntryNotation } from './notation.js';
 
-export const PARSER_VERSION = 'obdt-v13';
+export const PARSER_VERSION = 'obdt-v14';
 
 function isSubHubEntry(entry: DossierEntry): boolean {
   return Boolean(
@@ -32,6 +32,10 @@ export const DEFAULT_TITLE_ALIASES: Record<string, string> = {
   'prime//omega': 'ALPHA//OMEGA',
   'alpha//omega': 'ALPHA//OMEGA',
   'timeline alpha, daeya': 'Alpha:Daeya',
+  'homo sapien subterraneus — fractura extended archive': 'Homo sapien subterraneus',
+  'zailoe region & alvora': 'Zailoe Region',
+  'arbanell region — grey zones': 'Arbanell',
+  'xi junping': 'Xi',
 };
 
 interface SourceFingerprint {
@@ -548,8 +552,6 @@ export class DossierStore {
           '',
           '[[Heredia Region — Timeline Alpha, Daeya]]',
           '',
-          '[[Heredia Institutional Facilities & Underground Sectors]]',
-          '',
           '[[Former Ridginite Scientific Institution Complex]]',
           '',
           '[[TMDC Tower]]',
@@ -568,8 +570,6 @@ export class DossierStore {
           '',
           '[[Zailoe Region]]',
           '',
-          '[[Zailoe Region & Alvora]]',
-          '',
           '[[East-Zailoe — Alvora]]',
           '',
           '[[North-East Zailoe — Benis]]',
@@ -580,8 +580,6 @@ export class DossierStore {
           '',
           '[[Arbanell]]',
           '',
-          '[[Arbanell Region — Grey Zones]]',
-          '',
           '[[Grey Zone •Xeknet•]]',
           '',
           '[[Grey Zone °Eqatix°]]',
@@ -589,8 +587,6 @@ export class DossierStore {
           "[[Sa'ioll District]]",
           '',
           '## Direstatr & Archipelago',
-          '',
-          '[[Direstatr & Abandoned Archipelago]]',
           '',
           '[[South-West Direstatr — Skiretta Territory]]',
           '',
@@ -754,7 +750,6 @@ export class DossierStore {
           'Hunt Saar',
           'Remis',
           'Homo sapien subterraneus',
-          'Homo Sapien Subterraneus — Fractura Extended Archive',
         ],
         tags: ['hub', 'sub-hub', 'entities', 'sugav', 'terran'],
       }),
@@ -924,13 +919,20 @@ export class DossierStore {
       buildSymbolKeyEntry(),
     ];
 
+    const demoteHeadings = (md: string): string => md.replace(/^##[ \t]+/gm, '### ');
+
+    const zailoeWiki = wikiEntries.find((e) => e.id === 'OBDT-WIKI-LOC-ZAILOE');
+    const arbanellWiki = wikiEntries.find((e) => e.id === 'OBDT-WIKI-LOC-ARBANELL');
+
     const normalizedWikiEntries = wikiEntries
       .filter(
         (entry) =>
           entry.id !== 'OBDT-WIKI-024' &&
           entry.title !== 'Studio Hub' &&
           entry.id !== 'OBDT-WIKI-033' &&
-          entry.title !== 'Timeline Alpha, Daeya'
+          entry.title !== 'Timeline Alpha, Daeya' &&
+          entry.id !== 'OBDT-WIKI-LOC-ZAILOE' &&
+          entry.id !== 'OBDT-WIKI-LOC-ARBANELL'
       )
       .map(enrichWikiEntryNotation)
       .map((entry) => {
@@ -941,12 +943,76 @@ export class DossierStore {
         if (body.includes('[[Prime//Omega Hub]]')) {
           body = body.replaceAll('[[Prime//Omega Hub]]', '[[ALPHA//OMEGA]]');
         }
+
+        if (entry.id === '⸿-⚸') {
+          const overviewBlock = [
+            '## OVERVIEW',
+            '',
+            '| Parameter | Assessment |',
+            '| --- | --- |',
+            '| **Binomial** | *Homo Sapien Subterraneus* |',
+            '| **Common Names** | Terrans, Undergrounders, Taenerians |',
+            '| **Genetic Overlap** | 96.0%–99.9% with surface humans |',
+            '| **Divergence** | 1–2 million years prior |',
+            '| **Arcane Aptitude** | Lost in baseline lineages; retained in rare *Homo Sapien Novosapiens* hybrids |',
+            '| **Major Systems** | [[Heredia Underground]], Arcadia Megacavern, Lydia-Arbanell Catacombs ([[Arbanell]]) |',
+            '',
+            'Related records: [[Heredia Region — Timeline Alpha, Daeya]], [[Remis]], [[Ridginite Scientific Institution]], [[The City of Evolution]], [[Incident Report: Terran Surface Crisis & Heredia War]].',
+            '',
+            '||INNER_OUROBOROS: Fractura biometric logs confirm Arkane Flores reviewed the Alias Flores (#000) Novosapiens dossier immediately prior to initiating the public seal-degradation disclosure and issuing the Sierpinski Triangle relocation ultimatum across Heredia.||',
+            '',
+            '## ATTACHED DOCUMENT',
+            '',
+            '*Archived external terminal record — Fractura Systems (`ARKANEFLORES`, 2/4/2023).*',
+            '',
+            body,
+          ].join('\n');
+          return {
+            ...entry,
+            summary:
+              'Biological and geopolitical overview of Homo Sapien Subterraneus (Terrans), including the archived Fractura Systems terminal record retrieved by ARKANEFLORES.',
+            bodyMarkdown: overviewBlock,
+          };
+        }
+
         return body !== entry.bodyMarkdown ? { ...entry, bodyMarkdown: body } : entry;
       });
 
+    const normalizedDiscordEntries = curatedDiscordEntries.map((entry) => {
+      if (entry.id === '⌖-⚐' && zailoeWiki) {
+        return {
+          ...entry,
+          bodyMarkdown: [
+            entry.bodyMarkdown.trimEnd(),
+            '',
+            '## ATTACHED DOCUMENT',
+            '',
+            '*Archived regional report — non-Database source.*',
+            '',
+            demoteHeadings(zailoeWiki.bodyMarkdown),
+          ].join('\n'),
+        };
+      }
+      if (entry.id === '⌖-◎' && arbanellWiki) {
+        return {
+          ...entry,
+          bodyMarkdown: [
+            entry.bodyMarkdown.trimEnd(),
+            '',
+            '## ATTACHED DOCUMENT',
+            '',
+            '*Archived regional article — Writa Beroff (non-Database source).*',
+            '',
+            demoteHeadings(arbanellWiki.bodyMarkdown),
+          ].join('\n'),
+        };
+      }
+      return entry;
+    });
+
     this.entries = [
       ...normalizedWikiEntries,
-      ...curatedDiscordEntries,
+      ...normalizedDiscordEntries,
       ...hubEntries,
     ];
     this.lastSyncAt = new Date().toISOString();

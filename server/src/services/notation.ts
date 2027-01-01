@@ -63,7 +63,7 @@ const WIKI_NOTATION_MAP: Record<
   // Extracted Locations inline sub-files -> Alpha:Daeya sub-hub (⌘-⏀)
   'OBDT-WIKI-LOC-ZAILOE': { id: '⌖-⧇', classification: '⌖', status: '0S', parentHubId: '⌘-⏀', timelineGroup: 'ALPHA//OMEGA' }, // Zailoe Region
   'OBDT-WIKI-LOC-ARBANELL': { id: '⌖-⧈', classification: '⌖', status: '◫Q', parentHubId: '⌘-⏀', timelineGroup: 'ALPHA//OMEGA' }, // Arbanell
-  'OBDT-WIKI-LOC-QXITUAN': { id: '⸿-⍋', classification: '⸿⌖', status: '0S▲⇄', parentHubId: '⌘-⏀', timelineGroup: 'ALPHA//OMEGA' }, // Qxituan Mountains
+  'OBDT-WIKI-LOC-QXITUAN': { id: '⸿-⍋', classification: '⸿⌖', status: '0S⇄', parentHubId: '⌘-⏀', timelineGroup: 'ALPHA//OMEGA' }, // Qxituan Mountains
 };
 
 export function enrichWikiEntryNotation(entry: DossierEntry): DossierEntry {
