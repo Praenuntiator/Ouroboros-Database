@@ -15,6 +15,10 @@ import {
   resolveFileCaption,
 } from './mirahezeOverrides.js';
 import { applyCopyEdits } from './mirahezeCopyEdits.js';
+import {
+  formatMirahezeTerminalMarkdown,
+  resolveFormattedSummary,
+} from './mirahezeFormatter.js';
 
 export { OUROBOROS_CATEGORIES, type OuroborosCategory };
 
@@ -759,12 +763,56 @@ function convertWikitextToMarkdown(scrubbedWikitext: string, title: string): str
   return out.trim();
 }
 
+function stripWikilinksLinear(input: string): string {
+  let out = '';
+  let i = 0;
+  while (i < input.length) {
+    if (input[i] === '[' && input[i + 1] === '[') {
+      const closeIdx = input.indexOf(']]', i + 2);
+      if (closeIdx === -1) {
+        out += input.slice(i);
+        break;
+      }
+      const inner = input.slice(i + 2, closeIdx);
+      const pipeIdx = inner.indexOf('|');
+      out += pipeIdx >= 0 ? inner.slice(pipeIdx + 1) : inner;
+      i = closeIdx + 2;
+      continue;
+    }
+    out += input[i];
+    i += 1;
+  }
+  return out;
+}
+
 function buildSummary(markdown: string): string {
-  const lines = markdown
-    .split('\n')
-    .map((l) => l.replace(/^#+\s*/, '').replace(/^>\s*/, '').replace(/\*\*/g, '').trim())
-    .filter((l) => l.length > 0 && !l.startsWith('![') && l !== '---');
-  const joined = lines.slice(0, 3).join(' ');
+  let inFence = false;
+  const lines: string[] = [];
+  for (const raw of markdown.split('\n')) {
+    const t = raw.trim();
+    if (t.startsWith('```')) {
+      inFence = !inFence;
+      continue;
+    }
+    if (
+      inFence ||
+      !t ||
+      t.startsWith('![') ||
+      t.startsWith('|') ||
+      /^#{1,6}\s/.test(t) ||
+      t === '---'
+    ) {
+      continue;
+    }
+    const cleaned = stripWikilinksLinear(t.replace(/^>\s?/, ''))
+      .replace(/[`*]/g, '')
+      .trim();
+    if (cleaned) {
+      lines.push(cleaned);
+      if (lines.length >= 3) break;
+    }
+  }
+  const joined = lines.join(' ');
   return joined.length > 180 ? `${joined.slice(0, 177)}...` : joined || 'No summary available.';
 }
 
@@ -829,6 +877,7 @@ function splitLocationsAlphaDaeya(bodyMarkdown: string): {
       .replace(/^####[ \t]+/gm, '## ')
       .trim();
 
+    const formattedSecBody = formatMirahezeTerminalMarkdown(secTitle, secBody);
     const subEntry: DossierEntry = {
       id: meta.id,
       title: secTitle,
@@ -837,9 +886,9 @@ function splitLocationsAlphaDaeya(bodyMarkdown: string): {
       category: 'Locations',
       timestamp: '[REDACTED]',
       authorNode: 'Ouroboros Database',
-      summary: meta.summary,
+      summary: resolveFormattedSummary(secTitle) ?? meta.summary,
       timeline: 'Timeline Alpha, Daeya',
-      bodyMarkdown: secBody,
+      bodyMarkdown: formattedSecBody,
       tags: [...meta.tags],
       media: [],
       wikiFiles: [],
@@ -910,6 +959,7 @@ export function parseMirahezeXml(xmlContent: string): DossierEntry[] {
     const aliases = resolveAliases(title);
 
     const displayTitle = resolveDisplayTitle(title);
+    bodyMarkdown = formatMirahezeTerminalMarkdown(displayTitle, bodyMarkdown);
 
     const entry: DossierEntry = {
       id: title === 'OFFLINE' ? 'Ouroboros Database' : `OBDT-WIKI-${idToken}`,
@@ -919,7 +969,7 @@ export function parseMirahezeXml(xmlContent: string): DossierEntry[] {
       category,
       timestamp: '[REDACTED]',
       authorNode,
-      summary: buildSummary(bodyMarkdown),
+      summary: resolveFormattedSummary(displayTitle) ?? buildSummary(bodyMarkdown),
       bodyMarkdown,
       tags: [category.toLowerCase()],
       media: [],
