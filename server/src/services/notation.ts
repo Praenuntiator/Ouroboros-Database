@@ -2,7 +2,7 @@ import type { DossierEntry } from '../types.js';
 
 /**
  * Canonical Ouroboros Database Unicode notation system.
- * Derived from Host (`Ħ-0` / `0S✺`) and The Studio class glyphs (`見`, `⤫`, `🌢`).
+ * Derived from Host (`Ħ-0` / `0S✺`) notation conventions.
  *
  * Designations follow a non-linear, rhizomatic `X-Y` structure:
  *  - `X` is the record's primary classification glyph.
@@ -116,9 +116,6 @@ export function buildSymbolKeyEntry(): DossierEntry {
       '| `☩` | `U+2629` | **Incident / Breach Log** |',
       '| `⌘` | `U+2318` | **Index / Category Hub** |',
       '| `※` | `U+203B` | **Communication / Intercept** |',
-      '| `見` | `U+FA0A` | **Studio Executive** |',
-      '| `⤫` | `U+292B` | **Studio Operative** |',
-      '| `🌢` | `U+1F322` | **Studio Inhabitant** |',
       '| `⊘` | `U+2298` | **Access Restricted / Sealed** |',
       '',
       '### Composite',
@@ -130,7 +127,6 @@ export function buildSymbolKeyEntry(): DossierEntry {
       '| `⸿⌖` | Manifested, mobile, or collapsed anomalous site |',
       '| `⸿⌺` | Conceptual / metaphysical relic or system |',
       '| `⸿☩` | Realm-scale or archival anomalous incident |',
-      '| `⸿見` | Classified protocol producing Studio Executives |',
       '',
       '## STATUS',
       '',

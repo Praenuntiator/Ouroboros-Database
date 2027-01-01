@@ -47,6 +47,8 @@ export const FULL_MARKDOWN_OVERRIDES: Record<string, string> = {
     '',
     '[[Mythos Save 1 Entities]]',
     '',
+    '[[Mythos Save 2 Entities]]',
+    '',
     '## Extra-Cyclic & Inter-Cyclic',
     '',
     '[[Extra-Cyclic & Conceptual Entities]]',

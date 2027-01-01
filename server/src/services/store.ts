@@ -13,7 +13,7 @@ import {
 import { parseMirahezeXml } from '../parsers/mirahezeParser.js';
 import { buildSymbolKeyEntry, enrichWikiEntryNotation } from './notation.js';
 
-export const PARSER_VERSION = 'obdt-v17';
+export const PARSER_VERSION = 'obdt-v18';
 
 function isSubHubEntry(entry: DossierEntry): boolean {
   return Boolean(
@@ -36,6 +36,8 @@ export const DEFAULT_TITLE_ALIASES: Record<string, string> = {
   'zailoe region & alvora': 'Zailoe Region',
   'arbanell region — grey zones': 'Arbanell',
   'xi junping': 'Xi',
+  'incident report: mythos cartridge initialization & gate i awakening':
+    'Incident Report: Mythos Initialization & Gate I Awakening',
 };
 
 interface SourceFingerprint {
@@ -464,7 +466,7 @@ export class DossierStore {
           '',
           '## Mythos',
           '',
-          '[[Incident Report: Mythos Cartridge Initialization & Gate I Awakening]]',
+          '[[Incident Report: Mythos Initialization & Gate I Awakening]]',
         ].join('\n'),
         tags: ['hub', 'incidents'],
         media: [],
@@ -827,11 +829,37 @@ export class DossierStore {
         category: 'Entities',
         parentHubId: '⌘-Ϙ',
         timelineGroup: 'Mythos',
-        summary: 'Entities sub-hub indexing native creatures and bound familiars encountered inside Mythos Save 1.',
+        summary: 'Entities sub-hub indexing displaced Daeyan counterparts, native fauna, and bound familiars documented inside Mythos Save 1.',
         heading: 'MYTHOS SAVE 1 ENTITIES',
-        intro: 'Anomalous creatures, sand-burrowing wildlife, and bound fable-type familiars documented within the recursive construct [[Mythos Save 1 — Layers I & II]] (distinct from the primary **Timeline Alpha, Daeya** personnel ledger and cross-referenced with [[Mythos Save 2 — Gate I: AWAKE]]).',
-        childLinks: ['Flarbo', 'Shuck'],
-        tags: ['hub', 'sub-hub', 'entities', 'mythos'],
+        intro: 'Displaced Daeyan counterparts (entered via floppy disk), native wildlife, and bound fable-type familiars documented within [[Mythos Save 1 — Layers I & II]]. Continuity isolation leaves Timeline Alpha unaffected; whether Mythos constitutes a divergent timeline or a simulated world remains undetermined.',
+        childLinks: [
+          'Kira (Mythos)',
+          'Name (Mythos)',
+          'Rowan White (Mythos)',
+          'Reitea Azure (Mythos)',
+          'Neon (Mythos)',
+          'Flarbo',
+          'Shuck',
+        ],
+        tags: ['hub', 'sub-hub', 'entities', 'mythos', 'save-1'],
+      }),
+      makeSubHub({
+        id: '⌘-⋑',
+        title: 'Mythos Save 2 Entities',
+        category: 'Entities',
+        parentHubId: '⌘-Ϙ',
+        timelineGroup: 'Mythos',
+        summary: 'Entities sub-hub indexing displaced Daeyan counterparts documented inside Mythos Save 2 (Gate I — AWAKE).',
+        heading: 'MYTHOS SAVE 2 ENTITIES',
+        intro: '',
+        childLinks: [
+          'Krate Altmen (Mythos)',
+          'Catherine Whitlock (Mythos)',
+          'Pearl Melville (Mythos)',
+          'Chiro Noseu (Mythos)',
+          'Droxis (Mythos)',
+        ],
+        tags: ['hub', 'sub-hub', 'entities', 'mythos', 'save-2'],
       }),
       makeSubHub({
         id: '⌘-⋈',

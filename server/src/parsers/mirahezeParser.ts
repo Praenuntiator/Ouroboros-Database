@@ -99,8 +99,8 @@ function inferCategory(title: string): OuroborosCategory {
  * - 5 (Administrator): Core Ouroboros Database apex/command/axioms only (none currently).
  * - 4 (Inner Ouroboros): High-tier core Database internal divisions/threats only (none currently).
  * - 3 (Outer Ouroboros): Direct Database subsidiaries (Host, ☎), cognitohazard compilations (Declassified Transcriptions), and embodied Concepts.
- * - 2 (Member): Extra-cyclic/inter-cyclic records (Eternal Cycle, Recording: Gap, Nexus.021) and sealed/biometric-gated lab/terminal vaults.
- * - 1 (Visitor): Default for all single-timeline/regional dossiers, systems (Znac), hubs, and public records (no blanket `████` bump).
+ * - 2 (Member): Extra-cyclic/inter-cyclic records (Eternal Cycle, Recording: Gap) and sealed/biometric-gated lab/terminal vaults.
+ * - 1 (Visitor): Default for all single-timeline/regional dossiers, individual extra-cyclic locations (Nexus.021), systems (Znac), hubs, and public records (no blanket `████` bump).
  */
 function inferClearance(title: string, _body: string): ClearanceLevel {
   const lower = title.toLowerCase();
@@ -114,7 +114,6 @@ function inferClearance(title: string, _body: string): ClearanceLevel {
   if (
     lower.includes('eternal cycle') ||
     lower.includes('recording: gap') ||
-    lower.includes('nexus') ||
     lower === '1959-10-11' ||
     lower.includes('titan and the tyrant') ||
     lower.includes('homo sapien') ||
