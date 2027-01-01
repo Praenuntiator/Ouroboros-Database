@@ -30,6 +30,8 @@ const SUMMARY_OVERRIDES: Record<string, string> = {
     'Fractura Foundation terminal query session by ARKANEFLORES recovering Subject #011 internal intercept logs and cross-linking The Titan and the Tyrant.',
   'THE TITAN AND THE TYRANT':
     'Fractura Foundation archived verse record tied to the third 1959-10-11 log, recounting twin intertwined souls diverging into the Titan and the Tyrant.',
+  Znac:
+    'Genetically adaptive power system originating from Culzveinia (Manipulation, Augmentation, Simulation), with Culzveinia field monograph.',
 };
 
 export function resolveFormattedSummary(displayTitle: string): string | undefined {
@@ -872,9 +874,87 @@ function formatQxituanMountains(md: string): string {
     '',
     '## ATTACHED DOCUMENT',
     '',
-    '*Archived mariner testimony — non-Database source.*',
+    '*Mariner testimony.*',
     '',
     blockquoteParagraphs(paras),
+  ].join('\n');
+}
+
+function formatZnac(md: string): string {
+  const src = md.replace(/\r\n/g, '\n');
+  if (!src.includes('## Power of Evolution') || !src.includes('Culzveinia')) {
+    return md;
+  }
+
+  let body = src;
+  // Normalize section headers to clean minimal labels inside ATTACHED DOCUMENT
+  const exactReplacements: Array<[string, string]> = [
+    ['## Power of Evolution', '### Power of Evolution'],
+    ['### Category:POWER DYNAMIC', '### Categories'],
+    ['### Usage:POWER WIELDING', '### Usage'],
+    ["### Attribute:MULTI'POWER", '### Multi-Power'],
+    ['### Advancement:POWER UPGRADE', '### Advancement'],
+    ['### Physical Difference:POWER DIFFERENCE', '### Physical Difference'],
+    ["### Consequence:Power's Cost", '### Consequences'],
+    ['**CULZVEINIA PREMISE--**', '#### Culzveinia Premise'],
+    ['**OUROBOROS PREMISE--**', '#### Ouroboros Premise'],
+    ['#### -Named', '#### Named'],
+    ['#### -Embracer', '#### Embracer'],
+    ['##### -Outer ring', '##### Outer Ring'],
+    ['##### -Inner ring', '##### Inner Ring'],
+    ['##### -Amplification', '##### Amplification'],
+    ['##### -Transformation', '##### Transformation'],
+    ['##### -UI', '##### UI'],
+    ['##### -Scripture', '##### Scripture'],
+    ['##### -Manipulation', '##### Manipulation'],
+    ['##### -Augmentation', '##### Augmentation'],
+    ['##### -Simulation', '##### Simulation'],
+    ['##### -Kuruprionbhide', '##### Kuruprionbhide'],
+    ['##### -Acuterejviscera', '##### Acuterejviscera'],
+    ['##### -Myalgicholisti', '##### Myalgicholisti'],
+  ];
+  for (const [oldStr, newStr] of exactReplacements) {
+    body = body.replaceAll(oldStr, newStr);
+  }
+
+  // Convert standalone bold curly-quote epigraph lines into blockquotes
+  body = body.replace(/^[ \t]*\*\*“(.+?)”\*\*[ \t]*$/gm, '> *“$1”*');
+  // Convert [-] markers to standard unordered list bullets
+  body = body.replace(/^\[-\][ \t]+(.+)$/gm, '- $1');
+  // Remove standalone --- lines immediately preceding headings
+  body = body.replace(/^---[ \t]*\n+(?=#{2,6}[ \t])/gm, '');
+  // Collapse excessive blank lines
+  body = body.replace(/\n{3,}/g, '\n\n').trim();
+
+  return [
+    '## OVERVIEW',
+    '',
+    mdTable(
+      ['Field', 'Record'],
+      [
+        ['System', "Znac ('Z')"],
+        ['Origin', 'Culzveinia (introduced to Alpha:Daeya via pre-Terran Wave rifts)'],
+        [
+          'Mechanism',
+          'Trauma-triggered genetic evolution anchored in an internal organ vessel (max 79 theoretical; 3 observed)',
+        ],
+        [
+          'Categories',
+          'Manipulation (Outer / Inner) · Augmentation (Amplification / Transformation) · Simulation (UI / Scripture)',
+        ],
+        [
+          'Advancements',
+          'Named (sentient autonomous power) · Embracer (full-body conversion)',
+        ],
+        ['Disorders', 'Kuruprionbhide · Acuterejviscera · Myalgicholisti'],
+      ]
+    ),
+    '',
+    '## ATTACHED DOCUMENT',
+    '',
+    '*Culzveinia field monograph.*',
+    '',
+    body,
   ].join('\n');
 }
 
@@ -902,6 +982,8 @@ export function formatMirahezeTerminalMarkdown(displayTitle: string, markdown: s
       return formatTitanAndTyrant(markdown);
     case 'Qxituan Mountains':
       return formatQxituanMountains(markdown);
+    case 'Znac':
+      return formatZnac(markdown);
     default:
       return markdown;
   }

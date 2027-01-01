@@ -120,7 +120,9 @@ describe('parseMirahezeXml', () => {
     expect((znac.bodyMarkdown.match(/!\[Znac:Simulation\]/g) ?? []).length).toBe(3);
     expect(znac.bodyMarkdown).not.toContain('![Znac:Manipulation](/api/media/Znac_Simulation_Icon.png)');
     expect(znac.bodyMarkdown).toContain('/api/media/Znac_Acuterejviscera_Icon.png.png');
-    expect(znac.bodyMarkdown).toContain('## Power of Evolution');
+    expect(znac.bodyMarkdown).toContain('## OVERVIEW');
+    expect(znac.bodyMarkdown).toContain('## ATTACHED DOCUMENT');
+    expect(znac.bodyMarkdown).toContain('### Power of Evolution');
     expect(znac.bodyMarkdown).toContain('- Augmentation, either Transformative class or Amplification class.');
     expect(znac.bodyMarkdown).toContain('  - Transformative: Contort/Shift most structures');
     expect(znac.bodyMarkdown).toContain('<sub>(Kill on Sight)</sub>');

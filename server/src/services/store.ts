@@ -13,7 +13,7 @@ import {
 import { parseMirahezeXml } from '../parsers/mirahezeParser.js';
 import { buildSymbolKeyEntry, enrichWikiEntryNotation } from './notation.js';
 
-export const PARSER_VERSION = 'obdt-v18';
+export const PARSER_VERSION = 'obdt-v19';
 
 function isSubHubEntry(entry: DossierEntry): boolean {
   return Boolean(
@@ -985,20 +985,18 @@ export class DossierStore {
             '| **Arcane Aptitude** | Lost in baseline lineages; retained in rare *Homo Sapien Novosapiens* hybrids |',
             '| **Major Systems** | [[Heredia Underground]], Arcadia Megacavern, Lydia-Arbanell Catacombs ([[Arbanell]]) |',
             '',
-            'Related records: [[Heredia Region — Timeline Alpha, Daeya]], [[Remis]], [[Ridginite Scientific Institution]], [[The City of Evolution]], [[Incident Report: Terran Surface Crisis & Heredia War]].',
-            '',
             '||INNER_OUROBOROS: Fractura biometric logs confirm Arkane Flores reviewed the Alias Flores (#000) Novosapiens dossier immediately prior to initiating the public seal-degradation disclosure and issuing the Sierpinski Triangle relocation ultimatum across Heredia.||',
             '',
             '## ATTACHED DOCUMENT',
             '',
-            '*Archived external terminal record — Fractura Systems (`ARKANEFLORES`, 2/4/2023).*',
+            '*Fractura Systems terminal record (`ARKANEFLORES`, 2/4/2023).*',
             '',
             body,
           ].join('\n');
           return {
             ...entry,
             summary:
-              'Biological and geopolitical overview of Homo Sapien Subterraneus (Terrans), including the archived Fractura Systems terminal record retrieved by ARKANEFLORES.',
+              'Biological and geopolitical overview of Homo Sapien Subterraneus (Terrans), with Fractura Systems terminal record.',
             bodyMarkdown: overviewBlock,
           };
         }
@@ -1015,13 +1013,14 @@ export class DossierStore {
             '',
             '## ATTACHED DOCUMENT',
             '',
-            '*Archived regional report — non-Database source.*',
+            '*Regional report.*',
             '',
             demoteHeadings(zailoeWiki.bodyMarkdown),
           ].join('\n'),
         };
       }
       if (entry.id === '⌖-◎' && arbanellWiki) {
+        const arbanellBody = arbanellWiki.bodyMarkdown.replace(/^\s*By Writa Beroff\s*\n+/i, '');
         return {
           ...entry,
           bodyMarkdown: [
@@ -1029,9 +1028,9 @@ export class DossierStore {
             '',
             '## ATTACHED DOCUMENT',
             '',
-            '*Archived regional article — Writa Beroff (non-Database source).*',
+            '*Regional article — Writa Beroff.*',
             '',
-            demoteHeadings(arbanellWiki.bodyMarkdown),
+            demoteHeadings(arbanellBody),
           ].join('\n'),
         };
       }
