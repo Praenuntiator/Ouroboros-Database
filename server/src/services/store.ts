@@ -13,7 +13,7 @@ import {
 import { parseMirahezeXml } from '../parsers/mirahezeParser.js';
 import { buildSymbolKeyEntry, enrichWikiEntryNotation } from './notation.js';
 
-export const PARSER_VERSION = 'obdt-v14';
+export const PARSER_VERSION = 'obdt-v15';
 
 function isSubHubEntry(entry: DossierEntry): boolean {
   return Boolean(

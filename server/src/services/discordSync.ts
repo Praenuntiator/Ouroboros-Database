@@ -518,7 +518,7 @@ export function parseDiscordJsonExport(rawJson: unknown, options?: ParseDiscordO
       id,
       title: `TRANSMISSION — ${sanitizeChannelTitle(channelName)} #${idx}`,
       source: 'DISCORD',
-      clearance: 2,
+      clearance: 1, // Baseline Visitor under the omniversal clearance rubric
       category: 'Communications',
       timestamp: '[REDACTED]',
       authorNode: sanitizeAuthorNode(item, options),
@@ -847,7 +847,7 @@ export async function syncDiscordChannels(
         id,
         title: `INTERCEPT — CH-${sourceChannelId.slice(-4).toUpperCase()} — ${safeMsgId.slice(-6).toUpperCase()}`,
         source: 'DISCORD',
-        clearance: 2,
+        clearance: 1, // Baseline Visitor under the omniversal clearance rubric
         category: 'Communications',
         timestamp: '[REDACTED]',
         authorNode: sanitizeAuthorNode(msg, options),

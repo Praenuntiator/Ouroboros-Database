@@ -133,12 +133,12 @@ class TestT3Pairwise(unittest.TestCase):
             self.assertTrue(is_synced, "Clicking Locations hub on OFFLINE should sync ArchiveIndexRail chip active state.")
             self.assertEqual(sess.errors(), [])
 
-    # 3. Clearance downgrade & upgrade while viewing L4 dossier
+    # 3. Clearance downgrade & upgrade while viewing L3 dossier
     def test_03_pair_clearance_downgrade_and_upgrade_viewing_l4(self) -> None:
         with self.pw.new_session() as sess:
             sess.goto_and_wait(self.server.url)
             self._select_clearance(sess.page, "Inner Ouroboros")
-            self._open_via_search(sess.page, "◈-⊞", "Muse")
+            self._open_via_search(sess.page, "⸿-❉", "Glaciō Apollyōn")
             main_unlocked = sess.page.locator("main").inner_text()
             self.assertNotIn("ACCESS DENIED", main_unlocked)
 
@@ -394,7 +394,7 @@ class TestT3Pairwise(unittest.TestCase):
             srv1.stop()
             shutil.rmtree(tmp_dir, ignore_errors=True)
 
-    # 16. Clearance x wikiFiles redaction on ⸿-⍙ (1959-10-11, L4)
+    # 16. Clearance x wikiFiles redaction on ⸿-⍙ (1959-10-11, L2)
     def test_16_pair_clearance_x_wikifiles_l1_vs_l4(self) -> None:
         id_enc = urllib.parse.quote("⸿-⍙", safe="")
         _, _, r1 = api_json(self.server.url, f"/api/entries/{id_enc}?clearance=1")
@@ -406,11 +406,11 @@ class TestT3Pairwise(unittest.TestCase):
 
     # 17. Direct URL hash routing x clearance gating
     def test_17_pair_hash_routing_direct_load_x_clearance(self) -> None:
-        gap_enc = urllib.parse.quote("※-⏦", safe="")
+        host_enc = urllib.parse.quote("⸿-Ħ", safe="")
         with self.pw.new_session() as sess:
-            sess.goto_and_wait(f"{self.server.url}/#{gap_enc}")
+            sess.goto_and_wait(f"{self.server.url}/#{host_enc}")
             sess.page.wait_for_timeout(350)
-            self.assertEqual(sess.page.locator("main h1").inner_text().strip(), "Recording: Gap")
+            self.assertEqual(sess.page.locator("main h1").inner_text().strip(), "Host")
             self.assertIn("ACCESS DENIED", sess.page.locator("main").inner_text())
             self._select_clearance(sess.page, "Administrator")
             self.assertNotIn("ACCESS DENIED", sess.page.locator("main").inner_text())

@@ -162,11 +162,12 @@ class TestT2ApiBoundaries(unittest.TestCase):
     def test_strict_locked_entry_redaction_list_and_detail_l1_to_l4(self) -> None:
         detail_targets = [
             "SYNTH-T2-LOCKED",
-            "※-⏦",  # L5 Recording: Gap
-            "⸿-⍙",  # L4 with wikiFiles 1959-10-11
-            "⸿-⚨",  # L4 with wikiFiles THE TITAN AND THE TYRANT
-            "⌺-⚚",  # L2 with wikiFiles Znac
-            "⸿-⚸",  # L3 with wikiFiles Homo sapien subterraneus
+            "※-⏦",  # L2 Recording: Gap
+            "⸿-⍙",  # L2 with wikiFiles 1959-10-11
+            "⸿-⚨",  # L2 with wikiFiles THE TITAN AND THE TYRANT
+            "⸿-Ħ",  # L3 Host
+            "⌺-⚚",  # L1 with wikiFiles Znac
+            "⸿-⚸",  # L2 with wikiFiles Homo sapien subterraneus
         ]
         for level in range(1, 5):
             with self.subTest(list_clearance=level):
@@ -218,21 +219,22 @@ class TestT2ApiBoundaries(unittest.TestCase):
 
     def test_clearance_param_boundaries_never_elevate(self) -> None:
         bad_values = ["0", "-1", "6", "99", "abc", "", "NaN", "Infinity"]
-        gap_enc = urllib.parse.quote("※-⏦", safe="")
-        for val in bad_values:
-            with self.subTest(clearance=val):
-                st, _, body = api_json(
-                    self.server.url, make_query(f"/api/entries/{gap_enc}", clearance=val)
-                )
-                self.assertIn(st, (200, 400))
-                if st == 200:
-                    self.assertTrue(
-                        body["entry"]["locked"],
-                        f"Invalid clearance={val!r} must never unlock L5 entry.",
+        for target_id in ("⸿-Ħ", "SYNTH-T2-LOCKED"):
+            target_enc = urllib.parse.quote(target_id, safe="")
+            for val in bad_values:
+                with self.subTest(entry=target_id, clearance=val):
+                    st, _, body = api_json(
+                        self.server.url, make_query(f"/api/entries/{target_enc}", clearance=val)
                     )
+                    self.assertIn(st, (200, 400))
+                    if st == 200:
+                        self.assertTrue(
+                            body["entry"]["locked"],
+                            f"Invalid clearance={val!r} must never unlock {target_id}.",
+                        )
 
         # Non-integer float values like '2.5' / '4.9' must not grant fractional elevation.
-        float_cases = [("2.5", "⸿-⌹"), ("4.9", "※-⏦")]
+        float_cases = [("2.5", "⸿-Ħ"), ("4.9", "SYNTH-T2-LOCKED")]
         for fval, eid in float_cases:
             with self.subTest(float_clearance=fval, entry=eid):
                 eid_enc = urllib.parse.quote(eid, safe="")

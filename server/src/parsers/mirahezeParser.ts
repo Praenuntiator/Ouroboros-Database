@@ -90,35 +90,32 @@ function inferCategory(title: string): OuroborosCategory {
   return 'Incidents';
 }
 
-function inferClearance(title: string, body: string): ClearanceLevel {
+/**
+ * Omniversal clearance rubric (calibrated from explicit owner directives):
+ * - 5 (Administrator): Core Ouroboros Database apex/command/axioms only (none currently).
+ * - 4 (Inner Ouroboros): High-tier core Database internal divisions/threats only (none currently).
+ * - 3 (Outer Ouroboros): Direct Database subsidiaries (Host, ☎), cognitohazard compilations (Declassified Transcriptions), and embodied Concepts.
+ * - 2 (Member): Extra-cyclic/inter-cyclic records (Eternal Cycle, Recording: Gap, Nexus.021) and sealed/biometric-gated lab/terminal vaults.
+ * - 1 (Visitor): Default for all single-timeline/regional dossiers, systems (Znac), hubs, and public records (no blanket `████` bump).
+ */
+function inferClearance(title: string, _body: string): ClearanceLevel {
   const lower = title.toLowerCase();
   if (
-    lower.includes('eternal cycle') ||
-    lower.includes('recording: gap') ||
     title === '☎' ||
-    lower === 'host'
-  ) {
-    return 5; // Administrator
-  }
-  if (
-    lower === '1959-10-11' ||
-    lower.includes('declassified') ||
-    lower.includes('titan and the tyrant') ||
-    lower.includes('nexus')
-  ) {
-    return 4; // Inner Ouroboros
-  }
-  if (
-    lower.includes('testlog') ||
-    lower.includes('matter examination') ||
-    lower.includes('homo sapien')
+    lower === 'host' ||
+    lower.includes('declassified')
   ) {
     return 3; // Outer Ouroboros
   }
   if (
-    lower.includes('timeline') ||
-    lower.includes('znac') ||
-    body.includes('████')
+    lower.includes('eternal cycle') ||
+    lower.includes('recording: gap') ||
+    lower.includes('nexus') ||
+    lower === '1959-10-11' ||
+    lower.includes('titan and the tyrant') ||
+    lower.includes('homo sapien') ||
+    lower.includes('testlog') ||
+    lower.includes('matter examination')
   ) {
     return 2; // Member
   }

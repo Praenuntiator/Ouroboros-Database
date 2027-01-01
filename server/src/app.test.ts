@@ -245,15 +245,15 @@ describe('Ouroboros Database Backend', () => {
 
     // Floats and out-of-range clearance fall back to level 2 (Member), never elevate
     for (const bad of ['3.9', '99', '0', 'NaN', 'Infinity', 'true']) {
-      const res = await request(app).get(`/api/entries/1959-10-11?clearance=${encodeURIComponent(bad)}`);
+      const res = await request(app).get(`/api/entries/Host?clearance=${encodeURIComponent(bad)}`);
       expect(res.status).toBe(200);
       expect(res.body.entry.locked).toBe(true);
     }
 
     // Default clearance when omitted is 2 (not 5)
     const defaultList = store.listEntries({});
-    const gapDefault = defaultList.find((e) => e.title === 'Recording: Gap');
-    expect(gapDefault?.locked).toBe(true);
+    const hostDefault = defaultList.find((e) => e.title === 'Host');
+    expect(hostDefault?.locked).toBe(true);
 
     // Double-encoded malformed percent sequence does not cause URIError 500
     const badUriRes = await request(app).get('/api/entries/%25E0%25A4%25A?clearance=2');
@@ -584,7 +584,7 @@ describe('Ouroboros Database Backend', () => {
 
     // Strict untrimmed parseClearance falls back to L2 on whitespace, newlines, tabs, and +5
     for (const rawQuery of ['clearance=%205%20', 'clearance=5%0a', 'clearance=5%0d%0a', 'clearance=%095%09', 'clearance=+5']) {
-      const res = await request(app).get(`/api/entries/005%20TESTLOG%201?${rawQuery}`);
+      const res = await request(app).get(`/api/entries/Host?${rawQuery}`);
       expect(res.status, rawQuery).toBe(200);
       expect(res.body.entry.locked, rawQuery).toBe(true);
     }
