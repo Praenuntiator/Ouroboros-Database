@@ -38,6 +38,20 @@ const DEFAULT_TITLE_ALIASES: Record<string, string> = {
   'matter examination (#005)': 'Matter Examination (#005)',
   'matter examination (#5)': 'Matter Examination (#005)',
   'matter examination': 'Matter Examination (#005)',
+  'ethel': 'Ethel Rozant Calistor',
+  'asato': 'Asato Harrington',
+  'krusen': 'Krusen Kassava',
+  'lucien': 'Lucien Hiyosha',
+  'elias': 'Elias Marrow',
+  'subject t-07-01 (itchy)': 'Itchy & Scratchy',
+  'mythos': 'Mythos Save 1 & 2 — Sub-Layers',
+  'times fallen': 'Times Fallen: Heredia (2024)',
+  'times fallen: heredia': 'Times Fallen: Heredia (2024)',
+  'room five': 'TMDC Interview Room & Room Five',
+  'tmdc interview room': 'TMDC Interview Room & Room Five',
+  'qxituan': 'Qxituan Mountains',
+  'zailoe': 'Zailoe Region',
+  'heredia': 'Heredia Region — Timeline Alpha, Daeya',
 };
 
 const INNER_OPEN_MARKER = '||INNER_OUROBOROS:';

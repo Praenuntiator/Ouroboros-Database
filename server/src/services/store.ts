@@ -13,7 +13,7 @@ import {
 import { parseMirahezeXml } from '../parsers/mirahezeParser.js';
 import { buildSymbolKeyEntry, enrichWikiEntryNotation } from './notation.js';
 
-export const PARSER_VERSION = 'obdt-v19';
+export const PARSER_VERSION = 'obdt-v20';
 
 function isSubHubEntry(entry: DossierEntry): boolean {
   return Boolean(
@@ -38,6 +38,20 @@ export const DEFAULT_TITLE_ALIASES: Record<string, string> = {
   'xi junping': 'Xi',
   'incident report: mythos cartridge initialization & gate i awakening':
     'Incident Report: Mythos Initialization & Gate I Awakening',
+  'ethel': 'Ethel Rozant Calistor',
+  'asato': 'Asato Harrington',
+  'krusen': 'Krusen Kassava',
+  'lucien': 'Lucien Hiyosha',
+  'elias': 'Elias Marrow',
+  'subject t-07-01 (itchy)': 'Itchy & Scratchy',
+  'mythos': 'Mythos Save 1 & 2 — Sub-Layers',
+  'times fallen': 'Times Fallen: Heredia (2024)',
+  'times fallen: heredia': 'Times Fallen: Heredia (2024)',
+  'room five': 'TMDC Interview Room & Room Five',
+  'tmdc interview room': 'TMDC Interview Room & Room Five',
+  'qxituan': 'Qxituan Mountains',
+  'zailoe': 'Zailoe Region',
+  'heredia': 'Heredia Region — Timeline Alpha, Daeya',
 };
 
 interface SourceFingerprint {

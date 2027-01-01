@@ -845,7 +845,7 @@ const LOCATION_SUBFILE_META: Record<
     summary:
       'Mariner testimony on the mobile, dust-shrouded Qxituan Mountains, its magic-void flora, and the warring Megru and Yotema factions.',
     tags: ['location', 'qxituan', 'mobile-island', 'megru', 'yotema', 'anomaly'],
-    aliases: ['Qxituan', 'Qxituan Spire-Island'],
+    aliases: ['Qxituan Spire-Island'],
   },
 };
 

@@ -29,7 +29,7 @@ const SUMMARY_OVERRIDES: Record<string, string> = {
   '1959-10-11':
     'Fractura Foundation terminal query session by ARKANEFLORES recovering Subject #011 internal intercept logs and cross-linking The Titan and the Tyrant.',
   'THE TITAN AND THE TYRANT':
-    'Fractura Foundation archived verse record tied to the third 1959-10-11 log, recounting twin intertwined souls diverging into the Titan and the Tyrant.',
+    'Fractura Foundation verse record tied to the third 1959-10-11 log, recounting twin intertwined souls diverging into the Titan and the Tyrant.',
   Znac:
     'Genetically adaptive power system originating from Culzveinia (Manipulation, Augmentation, Simulation), with Culzveinia field monograph.',
 };
@@ -281,11 +281,9 @@ function formatHost(md: string): string {
 
   const byKey = new Map(fieldOrder.map((f) => [f.key.toLowerCase(), f.val]));
   const profileLabels: Array<[string, string]> = [
-    ['Designation', byKey.get('entity designation') ?? ''],
+    ['Studio ID', byKey.get('entity designation') ?? ''],
     ['True Name', byKey.get('true name') ?? ''],
-    ['Title', byKey.get('nickname/title') ?? ''],
     ['Role', 'Subsidiary Head'],
-    ['Status', byKey.get('status classification') ?? ''],
     ['Age', byKey.get('age') ?? ''],
     ['Gender', byKey.get('gender') ?? ''],
     ['Sexuality', byKey.get('sexuality') ?? ''],

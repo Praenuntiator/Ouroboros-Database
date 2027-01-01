@@ -712,6 +712,19 @@ button.term-section-box:hover:not(:disabled) {
   vertical-align: top;
 }
 
+.dossier-table th:first-child,
+.dossier-table td:first-child {
+  min-width: 115px;
+}
+
+.dossier-table td {
+  overflow-wrap: break-word;
+}
+
+.dossier-table td:last-child {
+  overflow-wrap: anywhere;
+}
+
 .dossier-table thead th {
   background: var(--bg-elevated);
   color: var(--accent);

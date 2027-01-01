@@ -30,6 +30,35 @@ interface MetaPair {
   entryLinkId?: string;
 }
 
+function formatOriginNode(originOrg?: string, authorNode?: string): string {
+  const cleanOrg = (originOrg ?? '').trim();
+  const cleanNode = (authorNode ?? '').trim();
+  const org = cleanOrg && !/^(none|unknown)$/i.test(cleanOrg) ? cleanOrg : '';
+  const node = cleanNode && !/^(none|unknown)$/i.test(cleanNode) ? cleanNode : '';
+
+  if (!org) return node || 'Ouroboros Database';
+  if (!node) return org;
+
+  const ol = org.toLowerCase();
+  const nl = node.toLowerCase();
+  if (ol === nl) return org;
+  if (nl === 'ouroboros database') return org;
+  if (ol.includes(nl)) return org;
+  if (nl.includes(ol)) return node;
+
+  const shareRoot = (a: string, b: string): boolean => {
+    const wordsA = new Set(a.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 3 && !['the', 'and', 'archive', 'node', 'registry', 'bureau', 'branch'].includes(w)));
+    const wordsB = b.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 3 && !['the', 'and', 'archive', 'node', 'registry', 'bureau', 'branch'].includes(w));
+    return wordsB.some((w) => wordsA.has(w));
+  };
+
+  if (shareRoot(ol, nl)) {
+    return org.length >= node.length ? org : node;
+  }
+
+  return `${org} · ${node}`;
+}
+
 export function DossierHeader({
   entry,
   allEntries = [],
@@ -65,11 +94,7 @@ export function DossierHeader({
         { label: 'UPDATED', value: timestamp }
       );
     } else {
-      const originVal =
-        entry.originOrganization &&
-        entry.originOrganization.toLowerCase() !== entry.authorNode.toLowerCase()
-          ? `${entry.originOrganization} · ${entry.authorNode}`
-          : entry.originOrganization || entry.authorNode || 'Ouroboros Database';
+      const originVal = formatOriginNode(entry.originOrganization, entry.authorNode);
 
       metaRows.push(
         { label: 'RECORD ID', value: displayId },
@@ -98,7 +123,11 @@ export function DossierHeader({
       if (entry.affiliations && entry.affiliations.length > 0) {
         metaRows.push({ label: 'AFFILIATIONS', value: entry.affiliations.join(' · ') });
       }
-      if (entry.knownLocations && entry.knownLocations.length > 0) {
+      if (
+        entry.category !== 'Locations' &&
+        entry.knownLocations &&
+        entry.knownLocations.length > 0
+      ) {
         metaRows.push({ label: 'KNOWN LOCATIONS', value: entry.knownLocations.join(' · ') });
       }
       if (
@@ -201,15 +230,17 @@ export function DossierHeader({
 
       <div className="dossier-title-block">
         <h1 className="dossier-h1 mono-glyph">{entry.title}</h1>
-        <div className="dossier-subtitle-row">
-          <span className="mono-glyph">{displayId}</span>
-          <span>·</span>
-          <span>{entry.category}</span>
-          <span>·</span>
-          <span>NODE: {entry.authorNode || 'Ouroboros Database'}</span>
-          <span>·</span>
-          <span>UPDATED: {timestamp}</span>
-        </div>
+        {pairedRows.length === 0 && (
+          <div className="dossier-subtitle-row">
+            <span className="mono-glyph">{displayId}</span>
+            <span>·</span>
+            <span>{entry.category}</span>
+            <span>·</span>
+            <span>NODE: {entry.authorNode || 'Ouroboros Database'}</span>
+            <span>·</span>
+            <span>UPDATED: {timestamp}</span>
+          </div>
+        )}
 
         {playableMedia.length > 0 && (
           <div style={{ display: 'flex', gap: '8px', marginTop: '10px', flexWrap: 'wrap' }}>
